@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -44,7 +44,39 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+function frontend(): TestCase
 {
-    // ..
+    /** @var TestCase $test */
+    $test = test();
+
+    return $test
+        ->withCredentials()
+        ->withHeader('Origin', 'http://localhost:8000')
+        ->withHeader('Referer', 'http://localhost:8000');
+}
+
+function startFrontendSession(): TestCase
+{
+    return carrySessionCookies(frontend()->get('/sanctum/csrf-cookie'));
+}
+
+function carrySessionCookies(TestResponse $response): TestCase
+{
+    // Drop the in-memory user and session so the next request has to present the session cookie.
+    app('auth')->forgetGuards();
+    session()->flush();
+
+    $test = frontend();
+    $sessionName = config('session.cookie');
+
+    if ($session = $response->getCookie($sessionName)) {
+        $test->withCookie($sessionName, $session->getValue());
+    }
+
+    if ($xsrf = $response->getCookie('XSRF-TOKEN', decrypt: false)) {
+        $test->withUnencryptedCookie('XSRF-TOKEN', $xsrf->getValue());
+        $test->withHeader('X-XSRF-TOKEN', $xsrf->getValue());
+    }
+
+    return $test;
 }
