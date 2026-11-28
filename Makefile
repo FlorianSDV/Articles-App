@@ -1,0 +1,31 @@
+.DEFAULT_GOAL := dev
+.PHONY: dev setup check install env key db test fresh
+
+dev: setup
+	cd api && composer run dev
+
+setup: db
+
+check:
+	bash scripts/check-runtimes.sh
+
+install: check
+	cd api && composer install
+	cd api && npm install
+
+env: install
+	cd api && test -f .env || cp .env.example .env
+
+key: env
+	cd api && grep -Eq '^APP_KEY=.+' .env || php artisan key:generate --ansi
+
+db: key
+	cd api && test -f database/database.sqlite || touch database/database.sqlite
+	cd api && php artisan migrate --force
+
+test: setup
+	cd api && composer run test
+
+fresh: env
+	cd api && test -f database/database.sqlite || touch database/database.sqlite
+	cd api && php artisan migrate:fresh --seed --force
