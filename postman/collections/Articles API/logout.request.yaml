@@ -1,0 +1,12 @@
+$kind: http-request
+name: Logout
+method: POST
+url: '{{base_url}}/api/logout'
+order: 10000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status is 204', () => {
+        pm.response.to.have.status(204);
+      });
