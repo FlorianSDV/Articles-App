@@ -11,7 +11,6 @@ check:
 
 install: check
 	cd api && composer install
-	cd api && npm install
 
 env: install
 	cd api && test -f .env || cp .env.example .env
