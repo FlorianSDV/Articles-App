@@ -1,0 +1,28 @@
+$kind: http-request
+name: CSRF cookie
+method: GET
+url: '{{base_url}}/sanctum/csrf-cookie'
+order: 1000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.response.headers.each((header) => {
+        if (header.key.toLowerCase() !== 'set-cookie') {
+          return;
+        }
+
+        const match = header.value.match(/XSRF-TOKEN=([^;]+)/);
+
+        if (match) {
+          pm.collectionVariables.set('xsrf_token', decodeURIComponent(match[1]));
+        }
+      });
+
+      pm.test('status is 204', () => {
+        pm.response.to.have.status(204);
+      });
+
+      pm.test('sets an XSRF cookie', () => {
+        pm.expect(pm.collectionVariables.get('xsrf_token')).to.be.a('string').and.not.empty;
+      });

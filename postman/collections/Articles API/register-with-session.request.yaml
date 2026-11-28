@@ -1,0 +1,25 @@
+$kind: http-request
+name: Register with session
+method: POST
+url: '{{base_url}}/api/register'
+order: 7000
+body:
+  type: json
+  content: |-
+    {
+      "name": "Grace Hopper",
+      "email": "grace-{{email}}",
+      "password": "{{password}}",
+      "password_confirmation": "{{password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status is 403', () => {
+        pm.response.to.have.status(403);
+      });
+
+      pm.test('is already authenticated', () => {
+        pm.expect(pm.response.json().message).to.eql('Already authenticated.');
+      });

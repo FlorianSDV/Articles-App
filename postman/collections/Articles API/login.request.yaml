@@ -1,0 +1,27 @@
+$kind: http-request
+name: Login
+method: POST
+url: '{{base_url}}/api/login'
+order: 11000
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{email}}",
+      "password": "{{password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status is 200', () => {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test('returns the user without a token', () => {
+        const body = pm.response.json();
+
+        pm.expect(body.user.email).to.eql(pm.collectionVariables.get('email'));
+        pm.expect(body).to.not.have.property('token');
+        pm.expect(body.user).to.not.have.property('password');
+      });

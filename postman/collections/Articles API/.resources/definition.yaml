@@ -1,0 +1,42 @@
+$kind: collection
+description: Session-cookie registration and login for the local API.
+variables:
+  base_url: http://localhost:8000
+  password: password
+  email: ""
+  xsrf_token: ""
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      if (!pm.collectionVariables.get('email')) {
+        pm.collectionVariables.set('email', `ada-${Date.now()}@example.com`);
+      }
+
+      pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });
+      pm.request.headers.upsert({ key: 'Origin', value: 'http://localhost:8000' });
+      pm.request.headers.upsert({ key: 'Referer', value: 'http://localhost:8000' });
+
+      if (pm.request.method !== 'GET') {
+        pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });
+
+        const xsrfToken = pm.collectionVariables.get('xsrf_token');
+
+        if (xsrfToken) {
+          pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: xsrfToken });
+        }
+      }
+    language: text/javascript
+  - type: http:afterResponse
+    code: |-
+      pm.response.headers.each((header) => {
+        if (header.key.toLowerCase() !== 'set-cookie') {
+          return;
+        }
+
+        const match = header.value.match(/XSRF-TOKEN=([^;]+)/);
+
+        if (match) {
+          pm.collectionVariables.set('xsrf_token', decodeURIComponent(match[1]));
+        }
+      });
+    language: text/javascript

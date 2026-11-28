@@ -1,0 +1,23 @@
+$kind: http-request
+name: Login with session
+method: POST
+url: '{{base_url}}/api/login'
+order: 8000
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{email}}",
+      "password": "{{password}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('status is 403', () => {
+        pm.response.to.have.status(403);
+      });
+
+      pm.test('is already authenticated', () => {
+        pm.expect(pm.response.json().message).to.eql('Already authenticated.');
+      });
