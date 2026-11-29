@@ -54,3 +54,5 @@ A second run keeps the existing `.env` and `APP_KEY`.
 `make fresh` empties the database, runs the migrations again, and creates the test user `test@example.com` with three articles.
 
 `make test` runs the tests.
+
+`make playwright` installs Chromium when needed and clicks through the site. It resets `api/database/e2e.sqlite`, then serves the API and the UI. It starts at ports 8000 and 5173. If either port is taken, it tries the next pair, and stops after ten attempts.

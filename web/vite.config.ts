@@ -40,11 +40,12 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      host: process.env.WEB_HOST,
       port: webPort,
       strictPort: true,
       proxy: {
-        '/api': `http://localhost:${apiPort}`,
-        '/sanctum': `http://localhost:${apiPort}`,
+        '/api': `http://127.0.0.1:${apiPort}`,
+        '/sanctum': `http://127.0.0.1:${apiPort}`,
       },
     },
   }
