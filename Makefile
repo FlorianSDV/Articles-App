@@ -1,10 +1,10 @@
 .DEFAULT_GOAL := dev
-.PHONY: dev setup check install env key db test fresh
+.PHONY: dev setup check install env key db frontend test fresh
 
 dev: setup
 	cd api && composer run dev
 
-setup: db
+setup: db frontend
 
 check:
 	bash scripts/check-runtimes.sh
@@ -21,6 +21,9 @@ key: env
 db: key
 	cd api && test -f database/database.sqlite || touch database/database.sqlite
 	cd api && php artisan migrate --force
+
+frontend: check
+	cd web && npm install
 
 test: setup
 	cd api && composer run test
