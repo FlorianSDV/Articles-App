@@ -1,0 +1,15 @@
+$kind: http-request
+name: Update article
+method: PUT
+url: '{{base_url}}/api/articles/:article'
+order: 3000
+pathVariables:
+  - key: article
+    value: '{{article_id}}'
+body:
+  type: json
+  content: |-
+    {
+      "title": "On computation, revised",
+      "body": "The analytical engine weaves algebraic patterns."
+    }

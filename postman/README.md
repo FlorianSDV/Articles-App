@@ -24,7 +24,7 @@ Before a second run, clear `email`. **Register** otherwise fails because that ad
 
 ## Requests
 
-Run the collection in this order. Each step uses the cookies from the step before it.
+Run the session requests in this order. The **Articles** folder is separate; see below. Each step uses the cookies from the step before it.
 
 1. **CSRF cookie**: `GET /sanctum/csrf-cookie`. Starts the Sanctum session and stores `XSRF-TOKEN` in `xsrf_token`. Expects **204**. POST requests answer **419** until this request has run.
 2. **Guest health**: `GET /api/health` while logged out. Expects **200** `{ "status": "ok" }`.
@@ -37,3 +37,9 @@ Run the collection in this order. Each step uses the cookies from the step befor
 9. **Login**: `POST /api/login` with the account from **Register**. Expects **200** with the user and without a token.
 10. **Authenticated health after login**: `GET /api/health/authenticated` with the new session. Expects **200**.
 11. **Logout after login**: `POST /api/logout`. Expects **204**.
+
+## Articles
+
+The **Articles** folder is not part of the numbered session run. It holds one request per article endpoint. You choose whether to log in or request a CSRF token before sending one.
+
+Set the folder variable `article_id` before **Update article** and **Delete article**. It defaults to `1`.
