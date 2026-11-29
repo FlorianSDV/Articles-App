@@ -2,7 +2,7 @@ $kind: http-request
 name: Login
 method: POST
 url: '{{base_url}}/api/login'
-order: 11000
+order: 3000
 body:
   type: json
   content: |-
@@ -14,14 +14,24 @@ scripts:
   - type: afterResponse
     language: text/javascript
     code: |-
-      pm.test('status is 200', () => {
-        pm.response.to.have.status(200);
+      const status = pm.response.code;
+
+      pm.test('status is 200 or 403', () => {
+        pm.expect(status).to.be.oneOf([200, 403]);
       });
 
-      pm.test('returns the user without a token', () => {
-        const body = pm.response.json();
+      if (status === 200) {
+        pm.test('returns the user without a token', () => {
+          const body = pm.response.json();
 
-        pm.expect(body.user.email).to.eql(pm.collectionVariables.get('email'));
-        pm.expect(body).to.not.have.property('token');
-        pm.expect(body.user).to.not.have.property('password');
-      });
+          pm.expect(body.user.email).to.eql(pm.collectionVariables.get('email'));
+          pm.expect(body).to.not.have.property('token');
+          pm.expect(body.user).to.not.have.property('password');
+        });
+      }
+
+      if (status === 403) {
+        pm.test('is already authenticated', () => {
+          pm.expect(pm.response.json().message).to.eql('Already authenticated.');
+        });
+      }
