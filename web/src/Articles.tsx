@@ -18,7 +18,33 @@ import {
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
 
-function articleQuery(search: string, userIds: number[]): Record<string, unknown> | undefined {
+const articleDateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+
+function formatArticleDate(createdAt: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(createdAt)
+
+  if (!match) {
+    return createdAt
+  }
+
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+
+  return articleDateFormat.format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+function articleQuery(
+  search: string,
+  userIds: number[],
+  from: string,
+  to: string,
+): Record<string, unknown> | undefined {
   const params: Record<string, unknown> = {}
   const term = search.trim()
 
@@ -28,6 +54,14 @@ function articleQuery(search: string, userIds: number[]): Record<string, unknown
 
   if (userIds.length > 0) {
     params.user_ids = userIds
+  }
+
+  if (from !== '') {
+    params.from = from
+  }
+
+  if (to !== '') {
+    params.to = to
   }
 
   if (Object.keys(params).length === 0) {
@@ -40,11 +74,15 @@ function articleQuery(search: string, userIds: number[]): Record<string, unknown
 export function Articles() {
   const { user } = useAuth()
   const searchId = useId()
+  const fromId = useId()
+  const toId = useId()
   const [articles, setArticles] = useState<Article[]>([])
   const [authors, setAuthors] = useState<Author[]>([])
   const [search, setSearch] = useState('')
   const [submittedSearch, setSubmittedSearch] = useState('')
   const [selectedUserIds, setSelectedUserIds] = useState<number[]>([])
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -53,16 +91,19 @@ export function Articles() {
   const requestKey = JSON.stringify({
     search: submittedSearch.trim(),
     userIds: selectedUserIds,
+    from,
+    to,
     reloadKey,
   })
   const pending = loadedKey !== requestKey
-  const filtersActive = submittedSearch.trim() !== '' || selectedUserIds.length > 0
+  const filtersActive =
+    submittedSearch.trim() !== '' || selectedUserIds.length > 0 || from !== '' || to !== ''
 
   useEffect(() => {
     let active = true
 
     Promise.all([
-      http.get<Article[]>('/api/articles', articleQuery(submittedSearch, selectedUserIds)),
+      http.get<Article[]>('/api/articles', articleQuery(submittedSearch, selectedUserIds, from, to)),
       http.get<Author[]>('/api/authors'),
     ])
       .then(([nextArticles, nextAuthors]) => {
@@ -82,14 +123,15 @@ export function Articles() {
       })
       .catch((error: unknown) => {
         if (active) {
-          setLoadError(formMessage(error) ?? 'Could not load articles.')
+          const validation = Object.values(fieldErrors(error)).flat()
+          setLoadError(validation[0] ?? formMessage(error) ?? 'Could not load articles.')
         }
       })
 
     return () => {
       active = false
     }
-  }, [requestKey, selectedUserIds, submittedSearch])
+  }, [from, requestKey, selectedUserIds, submittedSearch, to])
 
   function reload(): void {
     setReloadKey((key) => key + 1)
@@ -189,6 +231,31 @@ export function Articles() {
             </div>
           </fieldset>
         ) : null}
+        <fieldset className="flex flex-col gap-2 border-0 p-0">
+          <legend className="font-heading">Date</legend>
+          <div className="flex flex-wrap gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor={fromId}>From</Label>
+              <Input
+                id={fromId}
+                type="date"
+                value={from}
+                className="w-44"
+                onChange={(event) => setFrom(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor={toId}>To</Label>
+              <Input
+                id={toId}
+                type="date"
+                value={to}
+                className="w-44"
+                onChange={(event) => setTo(event.target.value)}
+              />
+            </div>
+          </div>
+        </fieldset>
       </div>
       {loadError ? (
         <Alert variant="destructive">
@@ -231,7 +298,11 @@ export function Articles() {
                 <CardTitle>
                   <h2 className="text-2xl">{article.title}</h2>
                 </CardTitle>
-                <CardDescription className="font-heading">{article.user.name}</CardDescription>
+                <CardDescription className="font-heading">
+                  {article.user.name}
+                  <span aria-hidden="true"> · </span>
+                  <time dateTime={article.created_at.slice(0, 10)}>{formatArticleDate(article.created_at)}</time>
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 {article.image_url ? (

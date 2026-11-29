@@ -318,3 +318,187 @@ test('returns 422 when a chosen person is not an integer', function () {
             'user_ids.0' => 'The user_ids.0 field must be an integer.',
         ]);
 });
+
+test('returns articles written on or after the from date', function () {
+    $user = User::factory()->create();
+
+    Article::factory()->for($user)->create([
+        'title' => 'Before',
+        'created_at' => '2024-03-01 23:59:59',
+        'updated_at' => '2024-03-01 23:59:59',
+    ]);
+
+    $onTheDay = Article::factory()->for($user)->create([
+        'title' => 'On the day',
+        'created_at' => '2024-03-02 00:00:00',
+        'updated_at' => '2024-03-02 00:00:00',
+    ]);
+
+    $later = Article::factory()->for($user)->create([
+        'title' => 'Later',
+        'created_at' => '2024-03-04 12:00:00',
+        'updated_at' => '2024-03-04 12:00:00',
+    ]);
+
+    frontend()
+        ->getJson('/api/articles?'.http_build_query([
+            'from' => '2024-03-02',
+        ]))
+        ->assertOk()
+        ->assertJsonCount(2)
+        ->assertJsonPath('0.id', $later->id)
+        ->assertJsonPath('1.id', $onTheDay->id);
+});
+
+test('returns articles written on or before the to date', function () {
+    $user = User::factory()->create();
+
+    $earlier = Article::factory()->for($user)->create([
+        'title' => 'Earlier',
+        'created_at' => '2024-03-01 12:00:00',
+        'updated_at' => '2024-03-01 12:00:00',
+    ]);
+
+    $onTheDay = Article::factory()->for($user)->create([
+        'title' => 'On the day',
+        'created_at' => '2024-03-02 23:59:59',
+        'updated_at' => '2024-03-02 23:59:59',
+    ]);
+
+    Article::factory()->for($user)->create([
+        'title' => 'After',
+        'created_at' => '2024-03-03 00:00:00',
+        'updated_at' => '2024-03-03 00:00:00',
+    ]);
+
+    frontend()
+        ->getJson('/api/articles?'.http_build_query([
+            'to' => '2024-03-02',
+        ]))
+        ->assertOk()
+        ->assertJsonCount(2)
+        ->assertJsonPath('0.id', $onTheDay->id)
+        ->assertJsonPath('1.id', $earlier->id);
+});
+
+test('returns articles written on the days from the from date through the to date', function () {
+    $user = User::factory()->create();
+
+    Article::factory()->for($user)->create([
+        'title' => 'Before',
+        'created_at' => '2024-03-01 23:59:59',
+        'updated_at' => '2024-03-01 23:59:59',
+    ]);
+
+    $start = Article::factory()->for($user)->create([
+        'title' => 'Start',
+        'created_at' => '2024-03-02 00:00:00',
+        'updated_at' => '2024-03-02 00:00:00',
+    ]);
+
+    $end = Article::factory()->for($user)->create([
+        'title' => 'End',
+        'created_at' => '2024-03-03 23:59:59',
+        'updated_at' => '2024-03-03 23:59:59',
+    ]);
+
+    Article::factory()->for($user)->create([
+        'title' => 'After',
+        'created_at' => '2024-03-04 00:00:00',
+        'updated_at' => '2024-03-04 00:00:00',
+    ]);
+
+    frontend()
+        ->getJson('/api/articles?'.http_build_query([
+            'from' => '2024-03-02',
+            'to' => '2024-03-03',
+        ]))
+        ->assertOk()
+        ->assertJsonCount(2)
+        ->assertJsonPath('0.id', $end->id)
+        ->assertJsonPath('1.id', $start->id);
+});
+
+test('returns articles that match the date, the search term, and the chosen people', function () {
+    $ada = User::factory()->create();
+    $charles = User::factory()->create();
+
+    $match = Article::factory()->for($ada)->create([
+        'title' => 'On computation',
+        'body' => 'The analytical engine weaves algebraic patterns.',
+        'created_at' => '2024-03-02 12:00:00',
+        'updated_at' => '2024-03-02 12:00:00',
+    ]);
+
+    Article::factory()->for($ada)->create([
+        'title' => 'On computation later',
+        'body' => 'Another look at the analytical engine.',
+        'created_at' => '2024-03-05 12:00:00',
+        'updated_at' => '2024-03-05 12:00:00',
+    ]);
+
+    Article::factory()->for($charles)->create([
+        'title' => 'On computation too',
+        'body' => 'A machine for calculating tables.',
+        'created_at' => '2024-03-02 18:00:00',
+        'updated_at' => '2024-03-02 18:00:00',
+    ]);
+
+    frontend()
+        ->getJson('/api/articles?'.http_build_query([
+            'search' => 'computation',
+            'user_ids' => [$ada->id],
+            'from' => '2024-03-02',
+            'to' => '2024-03-02',
+        ]))
+        ->assertOk()
+        ->assertJsonCount(1)
+        ->assertJsonPath('0.id', $match->id);
+});
+
+test('returns every article when the dates are blank', function () {
+    $older = Article::factory()->for(User::factory())->create([
+        'title' => 'On computation',
+        'created_at' => '2024-03-01 12:00:00',
+        'updated_at' => '2024-03-01 12:00:00',
+    ]);
+
+    $newer = Article::factory()->for(User::factory())->create([
+        'title' => 'On the difference engine',
+        'created_at' => '2024-03-04 12:00:00',
+        'updated_at' => '2024-03-04 12:00:00',
+    ]);
+
+    frontend()
+        ->getJson('/api/articles?'.http_build_query([
+            'from' => '   ',
+            'to' => '',
+        ]))
+        ->assertOk()
+        ->assertJsonCount(2)
+        ->assertJsonPath('0.id', $newer->id)
+        ->assertJsonPath('1.id', $older->id);
+});
+
+test('returns 422 when the from date is not a date', function () {
+    frontend()
+        ->getJson('/api/articles?'.http_build_query([
+            'from' => 'march',
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([
+            'from' => 'The from field must match the format Y-m-d.',
+        ]);
+});
+
+test('returns 422 when the to date is before the from date', function () {
+    frontend()
+        ->getJson('/api/articles?'.http_build_query([
+            'from' => '2024-03-04',
+            'to' => '2024-03-01',
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([
+            'to' => 'The to field must be a date after or equal to from.',
+        ]);
+});
