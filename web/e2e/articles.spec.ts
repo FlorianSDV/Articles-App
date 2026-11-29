@@ -20,7 +20,8 @@ test('a guest reads articles, then a member writes, edits, and deletes one', asy
   await page.getByLabel('Password').fill('password')
   await page.locator('form').getByRole('button', { name: 'Log in' }).click()
 
-  await expect(page.getByText('Test User', { exact: true })).toBeVisible()
+  const signedIn = page.getByRole('banner').getByText('Test User', { exact: true })
+  await expect(signedIn).toBeVisible()
   await expect(page.getByRole('heading', { name: 'New article' })).toBeVisible()
 
   const created = 'A note from the browser'
@@ -60,7 +61,7 @@ test('a guest reads articles, then a member writes, edits, and deletes one', asy
   await expect(page.getByRole('heading', { level: 2, name: seededTitles[0] })).toBeVisible()
 
   await page.getByRole('button', { name: 'Log out' }).click()
-  await expect(page.getByText('Test User', { exact: true })).toHaveCount(0)
+  await expect(signedIn).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Register' })).toBeVisible()
 })
@@ -77,6 +78,6 @@ test('a visitor can register', async ({ page }) => {
   await page.getByLabel('Confirm password').fill('password')
   await page.locator('form').getByRole('button', { name: 'Register' }).click()
 
-  await expect(page.getByText(name, { exact: true })).toBeVisible()
+  await expect(page.getByRole('banner').getByText(name, { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'New article' })).toBeVisible()
 })
