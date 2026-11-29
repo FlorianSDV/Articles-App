@@ -3,15 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ArticleRequest;
+use App\Models\Article;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 
 class ArticleController extends Controller
 {
     /**
+     * List every article, newest first.
+     *
+     * @return Collection<int, Article>
+     */
+    public function index(): Collection
+    {
+        return Article::query()->latest('id')->get();
+    }
+
+    /**
      * Store a new article for the authenticated user.
      */
     public function store(ArticleRequest $request): JsonResponse
     {
+        // safe() ensures only validated values are passed to the create method.
+        // only(['title', 'body']) ensures only the title and body are passed to the create method.
         $article = $request->user()->articles()->create($request->safe()->only(['title', 'body']));
 
         return response()->json($article, 201);

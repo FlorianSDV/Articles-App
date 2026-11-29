@@ -19,6 +19,8 @@ Route::middleware(EnsureGuest::class)->group(function () {
     });
 });
 
+Route::get('/articles', [ArticleController::class, 'index']);
+
 Route::middleware('auth')->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
