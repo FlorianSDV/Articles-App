@@ -36,6 +36,18 @@ class Article extends Model
     }
 
     /**
+     * Store the article body as sanitized HTML.
+     *
+     * @return Attribute<string, string>
+     */
+    protected function body(): Attribute
+    {
+        return Attribute::set(
+            fn (string $value): string => app(ArticleBodySanitizer::class)->sanitize($value),
+        );
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(): array
