@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ArticleBodySanitizer;
 use Database\Factories\ArticleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,5 +18,17 @@ class Article extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        $values = parent::toArray();
+
+        $values['body'] = app(ArticleBodySanitizer::class)->sanitize((string) $values['body']);
+
+        return $values;
     }
 }
