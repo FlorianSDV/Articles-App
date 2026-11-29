@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { formMessage } from './api.ts'
-import { Articles } from './Articles.tsx'
+import { Articles, CreateArticle } from './Articles.tsx'
 import { LoginForm, RegisterForm } from './AuthForms.tsx'
 import { useAuth } from './auth-context.ts'
 import { Alert, AlertDescription } from '@/components/ui/alert.tsx'
 import { Button } from '@/components/ui/button.tsx'
 
-type Screen = 'articles' | 'login' | 'register'
+type Screen = 'articles' | 'login' | 'register' | 'create'
+
+const pageFrame = 'mx-auto w-full max-w-6xl px-4'
 
 function App() {
   const { user, loading, logout } = useAuth()
@@ -29,7 +31,7 @@ function App() {
     <div className="min-h-svh bg-background text-foreground">
       <div className="h-2 bg-main" />
       <header className="border-b-4 border-border bg-secondary-background">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+        <div className={`${pageFrame} flex flex-wrap items-center justify-between gap-4 py-4`}>
           <h1>
             <button
               type="button"
@@ -43,7 +45,10 @@ function App() {
             {loading ? <span className="text-sm font-heading">Loading…</span> : null}
             {!loading && user ? (
               <>
-                <span className="border-2 border-border bg-background px-2.5 py-1 text-sm font-heading">
+                <Button type="button" onClick={() => setScreen('create')}>
+                  New article
+                </Button>
+                <span className="inline-flex h-10 items-center border-2 border-border bg-background px-4 text-sm font-heading shadow-shadow">
                   {user.name}
                 </span>
                 <Button variant="neutral" type="button" onClick={() => void onLogout()}>
@@ -64,7 +69,7 @@ function App() {
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl px-4 py-8">
+      <main className={`${pageFrame} py-8`}>
         {logoutError ? (
           <Alert variant="destructive" className="mb-6">
             <AlertDescription>{logoutError}</AlertDescription>
@@ -79,7 +84,10 @@ function App() {
         {showAuth && screen === 'register' ? (
           <RegisterForm onSuccess={() => setScreen('articles')} />
         ) : null}
-        {!loading && !showAuth ? <Articles /> : null}
+        {!loading && user && screen === 'create' ? (
+          <CreateArticle onDone={() => setScreen('articles')} />
+        ) : null}
+        {!loading && !showAuth && screen !== 'create' ? <Articles /> : null}
       </main>
     </div>
   )

@@ -1,43 +1,14 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { fieldErrors, formMessage, http, type FieldErrors } from './api.ts'
-import { ArticleBody } from './ArticleBody.tsx'
-import { ArticleEditor } from './ArticleEditor.tsx'
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import { fieldErrors, formMessage, http } from './api.ts'
+import { ArticleBoard, type BoardLayout } from './ArticleBoard.tsx'
+import { ArticleForm, type ArticleDraft } from './ArticleForm.tsx'
 import { useAuth } from './auth-context.ts'
-import { FieldMessages } from './FieldMessages.tsx'
 import type { Article, Author } from './types.ts'
 import { Alert, AlertDescription } from '@/components/ui/alert.tsx'
 import { Button } from '@/components/ui/button.tsx'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card.tsx'
+import { Card, CardContent } from '@/components/ui/card.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
-
-const articleDateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
-
-function formatArticleDate(createdAt: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(createdAt)
-
-  if (!match) {
-    return createdAt
-  }
-
-  const year = Number(match[1])
-  const month = Number(match[2])
-  const day = Number(match[3])
-
-  return articleDateFormat.format(new Date(Date.UTC(year, month - 1, day)))
-}
 
 function articleQuery(
   search: string,
@@ -74,8 +45,10 @@ function articleQuery(
 export function Articles() {
   const { user } = useAuth()
   const searchId = useId()
+  const peopleId = useId()
   const fromId = useId()
   const toId = useId()
+  const layoutId = useId()
   const [articles, setArticles] = useState<Article[]>([])
   const [authors, setAuthors] = useState<Author[]>([])
   const [search, setSearch] = useState('')
@@ -85,7 +58,7 @@ export function Articles() {
   const [to, setTo] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
-  const [editingId, setEditingId] = useState<number | null>(null)
+  const [layout, setLayout] = useState<BoardLayout>('grid')
   const [reloadKey, setReloadKey] = useState(0)
   const [loadedKey, setLoadedKey] = useState<string | null>(null)
   const requestKey = JSON.stringify({
@@ -137,36 +110,26 @@ export function Articles() {
     setReloadKey((key) => key + 1)
   }
 
-  async function create(draft: ArticleDraft): Promise<void> {
-    await http.post<Article>('/api/articles', articleFormData(draft))
-    setActionError(null)
-    reload()
-  }
-
   async function update(id: number, draft: ArticleDraft): Promise<void> {
     await http.post<Article>(`/api/articles/${id}`, articleFormData(draft, 'PUT'))
-    setEditingId(null)
     setActionError(null)
     reload()
   }
 
-  async function destroy(id: number): Promise<void> {
+  async function destroy(id: number): Promise<boolean> {
     if (!window.confirm('Delete this article?')) {
-      return
+      return false
     }
 
     setActionError(null)
 
     try {
       await http.delete(`/api/articles/${id}`)
-
-      if (editingId === id) {
-        setEditingId(null)
-      }
-
       reload()
+      return true
     } catch (error) {
       setActionError(formMessage(error) ?? 'Something went wrong.')
+      return false
     }
   }
 
@@ -182,37 +145,32 @@ export function Articles() {
   }
 
   return (
-    <section className="flex flex-col gap-6">
-      {user ? (
-        <Card className="overflow-hidden bg-secondary-background pt-0">
-          <h2 className="border-b-2 border-border bg-main px-(--card-spacing) py-3 text-xl">New article</h2>
-          <CardContent>
-            <ArticleForm submitLabel="Create" onSubmit={create} />
-          </CardContent>
-        </Card>
-      ) : (
+    <section className="flex flex-col gap-6" data-layout={layout}>
+      {!user ? (
         <p className="w-fit -rotate-2 self-start border-2 border-border bg-main px-4 py-3 font-heading shadow-shadow">
           Log in to write an article.
         </p>
-      )}
-      <div className="flex flex-col gap-3">
-        <form className="grid gap-2" onSubmit={submitSearch}>
+      ) : null}
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-4">
+        <form className="grid w-64 shrink-0 gap-2" onSubmit={submitSearch}>
           <Label htmlFor={searchId}>Search</Label>
           <div className="flex gap-2">
             <Input
               id={searchId}
               value={search}
               placeholder="Search articles"
-              className="min-w-0 flex-1"
+              className="min-w-0 flex-1 shadow-shadow"
               onChange={(event) => setSearch(event.target.value)}
             />
             <Button type="submit">Search</Button>
           </div>
         </form>
         {authors.length > 0 ? (
-          <fieldset className="flex flex-col gap-2 border-0 p-0">
-            <legend className="font-heading">People</legend>
-            <div className="flex flex-wrap gap-2">
+          <div className="grid shrink-0 gap-2">
+            <span id={peopleId} className="text-sm font-heading leading-none">
+              People
+            </span>
+            <div role="group" aria-labelledby={peopleId} className="flex flex-wrap gap-2">
               {authors.map((author) => {
                 const selected = selectedUserIds.includes(author.id)
 
@@ -229,33 +187,53 @@ export function Articles() {
                 )
               })}
             </div>
-          </fieldset>
-        ) : null}
-        <fieldset className="flex flex-col gap-2 border-0 p-0">
-          <legend className="font-heading">Date</legend>
-          <div className="flex flex-wrap gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor={fromId}>From</Label>
-              <Input
-                id={fromId}
-                type="date"
-                value={from}
-                className="w-44"
-                onChange={(event) => setFrom(event.target.value)}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor={toId}>To</Label>
-              <Input
-                id={toId}
-                type="date"
-                value={to}
-                className="w-44"
-                onChange={(event) => setTo(event.target.value)}
-              />
-            </div>
           </div>
-        </fieldset>
+        ) : null}
+        <div role="group" aria-label="Date" className="flex shrink-0 flex-wrap items-end gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor={fromId}>From</Label>
+            <Input
+              id={fromId}
+              type="date"
+              value={from}
+              className="w-40 shadow-shadow"
+              onChange={(event) => setFrom(event.target.value)}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor={toId}>To</Label>
+            <Input
+              id={toId}
+              type="date"
+              value={to}
+              className="w-40 shadow-shadow"
+              onChange={(event) => setTo(event.target.value)}
+            />
+          </div>
+        </div>
+        <div className="grid shrink-0 gap-2 xl:ml-auto">
+          <span id={layoutId} className="text-sm font-heading leading-none">
+            Layout
+          </span>
+          <div role="group" aria-labelledby={layoutId} className="flex gap-2">
+            <Button
+              type="button"
+              variant={layout === 'grid' ? 'default' : 'neutral'}
+              aria-pressed={layout === 'grid'}
+              onClick={() => setLayout('grid')}
+            >
+              Grid
+            </Button>
+            <Button
+              type="button"
+              variant={layout === 'scatter' ? 'default' : 'neutral'}
+              aria-pressed={layout === 'scatter'}
+              onClick={() => setLayout('scatter')}
+            >
+              Scatter
+            </Button>
+          </div>
+        </div>
       </div>
       {loadError ? (
         <Alert variant="destructive">
@@ -279,70 +257,42 @@ export function Articles() {
           </CardContent>
         </Card>
       ) : null}
-      {articles.map((article) => (
-        <Card key={article.id} className="bg-secondary-background">
-          {editingId === article.id ? (
-            <CardContent>
-              <ArticleForm
-                initialTitle={article.title}
-                initialContent={article.content}
-                submitLabel="Save"
-                initialImageUrl={article.image_url}
-                onSubmit={(draft) => update(article.id, draft)}
-                onCancel={() => setEditingId(null)}
-              />
-            </CardContent>
-          ) : (
-            <>
-              <CardHeader>
-                <CardTitle>
-                  <h2 className="text-2xl">{article.title}</h2>
-                </CardTitle>
-                <CardDescription className="font-heading">
-                  {article.user.name}
-                  <span aria-hidden="true"> · </span>
-                  <time dateTime={article.created_at.slice(0, 10)}>{formatArticleDate(article.created_at)}</time>
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {article.image_url ? (
-                  <img
-                    src={article.image_url}
-                    alt=""
-                    className="mb-4 max-h-80 w-full rounded-base border-2 border-border object-cover"
-                  />
-                ) : null}
-                <ArticleBody body={article.content} />
-              </CardContent>
-              {user?.id === article.user_id ? (
-                <CardFooter className="gap-2">
-                  <Button variant="neutral" type="button" onClick={() => setEditingId(article.id)}>
-                    Edit
-                  </Button>
-                  <Button type="button" className="bg-chart-3!" onClick={() => void destroy(article.id)}>
-                    Delete
-                  </Button>
-                </CardFooter>
-              ) : null}
-            </>
-          )}
-        </Card>
-      ))}
+      {articles.length > 0 ? (
+        <ArticleBoard
+          articles={articles}
+          layout={layout}
+          userId={user?.id}
+          actionError={actionError}
+          onUpdate={update}
+          onDelete={destroy}
+        />
+      ) : null}
     </section>
   )
 }
 
-function isEmptyArticleBody(body: string): boolean {
-  const text = body.replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;/gi, ' ')
+export function CreateArticle({ onDone }: { onDone: () => void }) {
+  async function create(draft: ArticleDraft): Promise<void> {
+    await http.post<Article>('/api/articles', articleFormData(draft))
+  }
 
-  return text.trim() === ''
-}
-
-type ArticleDraft = {
-  title: string
-  content: string
-  image: File | null
-  removeImage: boolean
+  return (
+    <section className="max-w-3xl">
+      <Card className="overflow-hidden bg-secondary-background pt-0">
+        <h2 className="border-b-2 border-border bg-main px-(--card-spacing) py-3 text-xl">New article</h2>
+        <CardContent>
+          <ArticleForm
+            submitLabel="Create"
+            onSubmit={async (draft) => {
+              await create(draft)
+              onDone()
+            }}
+            onCancel={onDone}
+          />
+        </CardContent>
+      </Card>
+    </section>
+  )
 }
 
 function articleFormData(draft: ArticleDraft, method?: 'PUT'): FormData {
@@ -364,144 +314,4 @@ function articleFormData(draft: ArticleDraft, method?: 'PUT'): FormData {
   }
 
   return data
-}
-
-type ArticleFormProps = {
-  initialTitle?: string
-  initialContent?: string
-  initialImageUrl?: string | null
-  submitLabel: string
-  onSubmit: (draft: ArticleDraft) => Promise<void>
-  onCancel?: () => void
-}
-
-function ArticleForm({
-  initialTitle = '',
-  initialContent = '',
-  initialImageUrl = null,
-  submitLabel,
-  onSubmit,
-  onCancel,
-}: ArticleFormProps) {
-  const titleId = useId()
-  const contentId = useId()
-  const imageId = useId()
-  const fileRef = useRef<HTMLInputElement>(null)
-  const [title, setTitle] = useState(initialTitle)
-  const [content, setContent] = useState(initialContent)
-  const [image, setImage] = useState<File | null>(null)
-  const [removeImage, setRemoveImage] = useState(false)
-  const [errors, setErrors] = useState<FieldErrors>({})
-  const [message, setMessage] = useState<string | null>(null)
-  const [pending, setPending] = useState(false)
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setErrors({})
-    setMessage(null)
-
-    const nextErrors: FieldErrors = {}
-
-    if (title.trim() === '') {
-      nextErrors.title = ['The title field is required.']
-    }
-
-    if (isEmptyArticleBody(content)) {
-      nextErrors.content = ['The content field is required.']
-    }
-
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors)
-      return
-    }
-
-    setPending(true)
-
-    try {
-      await onSubmit({ title, content, image, removeImage: removeImage && image === null })
-
-      if (!onCancel) {
-        setTitle('')
-        setContent('')
-        setImage(null)
-        setRemoveImage(false)
-
-        if (fileRef.current) {
-          fileRef.current.value = ''
-        }
-      }
-    } catch (error) {
-      setErrors(fieldErrors(error))
-      setMessage(formMessage(error))
-    } finally {
-      setPending(false)
-    }
-  }
-
-  return (
-    <form className="grid gap-4" noValidate onSubmit={(event) => void handleSubmit(event)}>
-      {message ? (
-        <Alert variant="destructive">
-          <AlertDescription>{message}</AlertDescription>
-        </Alert>
-      ) : null}
-      <div className="grid gap-2">
-        <Label htmlFor={titleId}>Title</Label>
-        <Input id={titleId} value={title} onChange={(event) => setTitle(event.target.value)} />
-        <FieldMessages errors={errors} name="title" />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor={contentId}>Content</Label>
-        <ArticleEditor id={contentId} value={content} disabled={pending} onChange={setContent} />
-        <FieldMessages errors={errors} name="content" />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor={imageId}>Image</Label>
-        {initialImageUrl && !image && !removeImage ? (
-          <img
-            src={initialImageUrl}
-            alt=""
-            className="max-h-48 w-full rounded-base border-2 border-border object-cover"
-          />
-        ) : null}
-        <Input
-          ref={fileRef}
-          id={imageId}
-          type="file"
-          accept="image/jpeg,image/png,image/gif,image/webp"
-          disabled={pending}
-          onChange={(event) => {
-            const file = event.target.files?.[0] ?? null
-            setImage(file)
-
-            if (file) {
-              setRemoveImage(false)
-            }
-          }}
-        />
-        <FieldMessages errors={errors} name="image" />
-        {initialImageUrl ? (
-          <label className="flex items-center gap-2 text-sm font-heading">
-            <input
-              type="checkbox"
-              checked={removeImage}
-              disabled={pending || image !== null}
-              onChange={(event) => setRemoveImage(event.target.checked)}
-            />
-            Remove image
-          </label>
-        ) : null}
-      </div>
-      <div className="flex items-center gap-2">
-        <Button type="submit" disabled={pending}>
-          {submitLabel}
-        </Button>
-        {onCancel ? (
-          <Button type="button" variant="neutral" disabled={pending} onClick={onCancel}>
-            Cancel
-          </Button>
-        ) : null}
-      </div>
-    </form>
-  )
 }

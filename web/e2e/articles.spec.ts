@@ -16,10 +16,18 @@ const pixelPng = Buffer.from(
   'base64',
 )
 
-function articleCard(page: Page, title: string) {
-  return page.locator('[data-slot="card"]').filter({
+function articleNote(page: Page, title: string) {
+  return page.locator('[data-article-note]').filter({
     has: page.getByRole('heading', { level: 2, name: title }),
   })
+}
+
+async function openNote(page: Page, title: string) {
+  await articleNote(page, title).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+
+  return dialog
 }
 
 async function expectArticles(page: Page, titles: readonly string[]) {
@@ -37,7 +45,7 @@ async function expectNoMatch(page: Page) {
 }
 
 async function setDate(page: Page, label: 'From' | 'To', value: string) {
-  await page.getByLabel(label).fill(value)
+  await page.getByRole('group', { name: 'Date' }).getByLabel(label).fill(value)
 }
 
 test('a guest reads articles, then a member writes, edits, and deletes one', async ({ page }) => {
@@ -49,6 +57,15 @@ test('a guest reads articles, then a member writes, edits, and deletes one', asy
     await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible()
   }
 
+  const later = 'the world does not fit on the board'
+  await expect(articleNote(page, dnd).getByText(later)).toHaveCount(0)
+  const guestNote = await openNote(page, dnd)
+  await expect(guestNote.getByText(later)).toBeVisible()
+  await expect(guestNote.getByRole('button', { name: 'Edit' })).toHaveCount(0)
+  await expect(guestNote.getByRole('button', { name: 'Delete' })).toHaveCount(0)
+  await guestNote.getByRole('button', { name: 'Close' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
   await page.getByRole('button', { name: 'Log in' }).click()
   await page.getByLabel('Email').fill('test@example.com')
   await page.getByLabel('Password').fill('password')
@@ -56,6 +73,7 @@ test('a guest reads articles, then a member writes, edits, and deletes one', asy
 
   const signedIn = page.getByRole('banner').getByText('Test User', { exact: true })
   await expect(signedIn).toBeVisible()
+  await page.getByRole('banner').getByRole('button', { name: 'New article' }).click()
   await expect(page.getByRole('heading', { name: 'New article' })).toBeVisible()
 
   const created = 'A note from the browser'
@@ -67,13 +85,10 @@ test('a guest reads articles, then a member writes, edits, and deletes one', asy
   await page.locator('.ProseMirror').pressSequentially(body)
   await page.getByRole('button', { name: 'Create' }).click()
 
-  const createdCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByRole('heading', { level: 2, name: created }),
-  })
-  await expect(createdCard).toBeVisible()
-  await expect(createdCard.getByText(body)).toBeVisible()
-
-  await createdCard.getByRole('button', { name: 'Edit' }).click()
+  await expect(articleNote(page, created)).toBeVisible()
+  const createdDialog = await openNote(page, created)
+  await expect(createdDialog.getByText(body)).toBeVisible()
+  await createdDialog.getByRole('button', { name: 'Edit' }).click()
 
   const editor = page.locator('form').filter({
     has: page.getByRole('button', { name: 'Save' }),
@@ -81,16 +96,14 @@ test('a guest reads articles, then a member writes, edits, and deletes one', asy
   await editor.getByLabel('Title').fill(updated)
   await editor.getByRole('button', { name: 'Save' }).click()
 
-  const updatedCard = page.locator('[data-slot="card"]').filter({
-    has: page.getByRole('heading', { level: 2, name: updated }),
-  })
-  await expect(updatedCard).toBeVisible()
-  await expect(updatedCard.getByText(body)).toBeVisible()
+  const updatedDialog = page.getByRole('dialog')
+  await expect(updatedDialog.getByRole('heading', { name: updated })).toBeVisible()
+  await expect(updatedDialog.getByText(body)).toBeVisible()
 
   page.once('dialog', (dialog) => {
     void dialog.accept()
   })
-  await updatedCard.getByRole('button', { name: 'Delete' }).click()
+  await updatedDialog.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('heading', { level: 2, name: updated })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 2, name: seededTitles[0] })).toBeVisible()
 
@@ -113,7 +126,7 @@ test('a visitor can register', async ({ page }) => {
   await page.locator('form').getByRole('button', { name: 'Register' }).click()
 
   await expect(page.getByRole('banner').getByText(name, { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'New article' })).toBeVisible()
+  await expect(page.getByRole('banner').getByRole('button', { name: 'New article' })).toBeVisible()
 })
 
 test('a guest searches articles by title and by body', async ({ page }) => {
@@ -181,12 +194,12 @@ test('a guest filters articles by date', async ({ page }) => {
 
   await setDate(page, 'To', '2026-11-02')
   await expectArticles(page, [skyrim])
-  await expect(articleCard(page, skyrim).getByText('2 Nov 2026')).toBeVisible()
+  await expect(articleNote(page, skyrim).getByText('2 Nov 2026')).toBeVisible()
 
   await setDate(page, 'From', '2024-03-04')
   await setDate(page, 'To', '2024-03-04')
   await expectArticles(page, [ada])
-  await expect(articleCard(page, ada).getByText('4 Mar 2024')).toBeVisible()
+  await expect(articleNote(page, ada).getByText('4 Mar 2024')).toBeVisible()
 
   await page.getByRole('group', { name: 'People' }).getByRole('button', { name: 'Test User' }).click()
   await expectNoMatch(page)
@@ -208,6 +221,7 @@ test('a member uploads an image, keeps it when editing, then removes it', async 
   await page.getByLabel('Password').fill('password')
   await page.locator('form').getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('banner').getByText('Test User', { exact: true })).toBeVisible()
+  await page.getByRole('banner').getByRole('button', { name: 'New article' }).click()
 
   await page.getByLabel('Title').fill(created)
   await page.locator('.ProseMirror').click()
@@ -219,14 +233,15 @@ test('a member uploads an image, keeps it when editing, then removes it', async 
   })
   await page.getByRole('button', { name: 'Create' }).click()
 
-  const createdCard = articleCard(page, created)
-  const uploaded = createdCard.locator('img')
+  const createdNote = articleNote(page, created)
+  const uploaded = createdNote.locator('img')
   await expect(uploaded).toBeVisible()
   await expect(uploaded).toHaveAttribute('src', /\/storage\/articles\/.+\.webp$/)
   await expect.poll(() => uploaded.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
   const src = await uploaded.getAttribute('src')
 
-  await createdCard.getByRole('button', { name: 'Edit' }).click()
+  const pictured = await openNote(page, created)
+  await pictured.getByRole('button', { name: 'Edit' }).click()
   const editor = page.locator('form').filter({
     has: page.getByRole('button', { name: 'Save' }),
   })
@@ -234,22 +249,23 @@ test('a member uploads an image, keeps it when editing, then removes it', async 
   await editor.getByLabel('Title').fill(updated)
   await editor.getByRole('button', { name: 'Save' }).click()
 
-  const updatedCard = articleCard(page, updated)
-  await expect(updatedCard.locator('img')).toHaveAttribute('src', src ?? '')
-  await expect(updatedCard.getByText(body)).toBeVisible()
+  const updatedNote = articleNote(page, updated)
+  const updatedDialog = page.getByRole('dialog')
+  await expect(updatedNote.locator('img')).toHaveAttribute('src', src ?? '')
+  await expect(updatedDialog.getByText(body)).toBeVisible()
 
-  await updatedCard.getByRole('button', { name: 'Edit' }).click()
+  await updatedDialog.getByRole('button', { name: 'Edit' }).click()
   await editor.getByRole('checkbox', { name: 'Remove image' }).check()
   await editor.getByRole('button', { name: 'Save' }).click()
 
-  await expect(updatedCard).toBeVisible()
-  await expect(updatedCard.locator('img')).toHaveCount(0)
-  await expect(updatedCard.getByText(body)).toBeVisible()
+  await expect(updatedNote).toBeVisible()
+  await expect(updatedNote.locator('img')).toHaveCount(0)
+  await expect(updatedDialog.getByText(body)).toBeVisible()
 
   page.once('dialog', (dialog) => {
     void dialog.accept()
   })
-  await updatedCard.getByRole('button', { name: 'Delete' }).click()
+  await updatedDialog.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByRole('heading', { level: 2, name: updated })).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 2, name: dnd })).toBeVisible()
 })
