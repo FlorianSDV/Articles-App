@@ -50,6 +50,6 @@ A second run keeps the existing `.env` and `APP_KEY`.
 
 ## Other commands
 
-`make fresh` empties the database, runs the migrations again, and creates the test user `test@example.com`.
+`make fresh` empties the database, runs the migrations again, and creates the test user `test@example.com` with three articles.
 
 `make test` runs the tests.
