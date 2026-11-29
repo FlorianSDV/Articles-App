@@ -1,0 +1,12 @@
+export type User = {
+  id: number
+  name: string
+  email: string
+}
+
+export type Article = {
+  id: number
+  user_id: number
+  title: string
+  body: string
+}
