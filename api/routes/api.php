@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -24,6 +25,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::post('/logout', LogoutController::class);
+    Route::post('/articles', [ArticleController::class, 'store']);
     Route::get('/health/authenticated', function () {
         return ['status' => 'ok'];
     });
