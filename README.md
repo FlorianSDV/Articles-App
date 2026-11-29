@@ -70,7 +70,7 @@ API_PORT=8001 WEB_PORT=5174 make
 
 ## Other commands
 
-`make fresh` empties the database, runs the migrations again, and creates the test user `test@example.com` with three articles.
+`make fresh` empties the database, runs the migrations again, and creates the test user `test@example.com` (with password `password`) with three articles to get you started. You can also register a new user of course.
 
 `make test` runs the tests.
 
