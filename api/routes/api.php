@@ -28,6 +28,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', LogoutController::class);
     Route::post('/articles', [ArticleController::class, 'store']);
+    Route::put('/articles/{article}', [ArticleController::class, 'update']);
     Route::get('/health/authenticated', function () {
         return ['status' => 'ok'];
     });
