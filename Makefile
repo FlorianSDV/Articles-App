@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := dev
-.PHONY: dev setup check install env key db frontend test fresh
+.PHONY: dev setup check install env key db frontend test fresh playwright
 
 dev: setup
 	cd api && composer run dev
@@ -27,6 +27,10 @@ frontend: check
 
 test: setup
 	cd api && composer run test
+
+playwright: setup
+	cd web && npx playwright install chromium
+	cd web && npm run e2e
 
 fresh: env
 	cd api && test -f database/database.sqlite || touch database/database.sqlite
