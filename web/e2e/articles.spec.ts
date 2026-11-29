@@ -36,6 +36,10 @@ async function expectNoMatch(page: Page) {
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0)
 }
 
+async function setDate(page: Page, label: 'From' | 'To', value: string) {
+  await page.getByLabel(label).fill(value)
+}
+
 test('a guest reads articles, then a member writes, edits, and deletes one', async ({ page }) => {
   await page.goto('/')
 
@@ -162,6 +166,35 @@ test('a guest filters articles by person and by search together', async ({ page 
   await expect(adaButton).toHaveAttribute('aria-pressed', 'true')
   await expect(testUser).toHaveAttribute('aria-pressed', 'false')
   await expectNoMatch(page)
+})
+
+test('a guest filters articles by date', async ({ page }) => {
+  await page.goto('/')
+
+  const date = page.getByRole('group', { name: 'Date' })
+  await expect(date.getByLabel('From')).toHaveValue('')
+  await expect(date.getByLabel('To')).toHaveValue('')
+  await expectArticles(page, newestFirst)
+
+  await setDate(page, 'From', '2026-11-02')
+  await expectArticles(page, [terra, skyrim])
+
+  await setDate(page, 'To', '2026-11-02')
+  await expectArticles(page, [skyrim])
+  await expect(articleCard(page, skyrim).getByText('2 Nov 2026')).toBeVisible()
+
+  await setDate(page, 'From', '2024-03-04')
+  await setDate(page, 'To', '2024-03-04')
+  await expectArticles(page, [ada])
+  await expect(articleCard(page, ada).getByText('4 Mar 2024')).toBeVisible()
+
+  await page.getByRole('group', { name: 'People' }).getByRole('button', { name: 'Test User' }).click()
+  await expectNoMatch(page)
+
+  await page.getByRole('group', { name: 'People' }).getByRole('button', { name: 'Test User' }).click()
+  await setDate(page, 'From', '')
+  await setDate(page, 'To', '')
+  await expectArticles(page, newestFirst)
 })
 
 test('a member uploads an image, keeps it when editing, then removes it', async ({ page }) => {

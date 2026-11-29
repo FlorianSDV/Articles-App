@@ -23,6 +23,7 @@ class ArticleController extends Controller
      *
      * An optional search term matches the title or the body.
      * Optional user ids limit the list to articles by those people.
+     * Optional from and to dates limit the list to articles written on those days, inclusive.
      *
      * @return Collection<int, Article>
      */
@@ -31,11 +32,17 @@ class ArticleController extends Controller
         $search = $request->string('search')->trim()->value();
         /** @var list<int|string> $userIds */
         $userIds = $request->validated('user_ids', []);
+        /** @var string|null $from */
+        $from = $request->validated('from');
+        /** @var string|null $to */
+        $to = $request->validated('to');
 
         return Article::query()
             ->with('user:id,name')
             ->when($search !== '', fn (Builder $query) => $query->whereTitleOrBodyContains($search))
             ->when($userIds !== [], fn (Builder $query) => $query->whereIn('user_id', $userIds))
+            ->when(is_string($from), fn (Builder $query) => $query->whereDate('created_at', '>=', $from))
+            ->when(is_string($to), fn (Builder $query) => $query->whereDate('created_at', '<=', $to))
             ->latest('id')
             ->get();
     }

@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'test@example.com',
         ]);
 
-        $user->articles()->createMany([
+        $articles = $user->articles()->createMany([
             [
                 'title' => 'Dungeons & Dragons at the table',
                 'body' => <<<'TEXT'
@@ -59,12 +59,25 @@ TEXT,
             ],
         ]);
 
+        foreach (
+            [
+                '2026-11-01 12:00:00',
+                '2026-11-02 12:00:00',
+                '2026-11-03 12:00:00',
+            ] as $index => $writtenAt
+        ) {
+            $articles[$index]->forceFill([
+                'created_at' => $writtenAt,
+                'updated_at' => $writtenAt,
+            ])->save();
+        }
+
         $ada = User::factory()->create([
             'name' => 'Ada Lovelace',
             'email' => 'ada@example.com',
         ]);
 
-        $ada->articles()->create([
+        $notes = $ada->articles()->create([
             'title' => 'Notes on the analytical engine',
             'body' => <<<'TEXT'
 The analytical engine was a design, not a machine that was finished in its author's lifetime. Charles Babbage drew it as a general-purpose calculator: a store for numbers, a mill for arithmetic, and a way to feed instructions on punched cards. What Ada Lovelace added, in her notes on Luigi Menabrea's description of the engine, was a reading of what those cards could mean.
@@ -74,5 +87,10 @@ She worked through a method for computing Bernoulli numbers and showed the steps
 The engine was never built as drawn. The notes remain the part that travels: a precise account of a program, written before there was hardware to run it, and a claim about what a machine of that kind could be asked to do.
 TEXT,
         ]);
+
+        $notes->forceFill([
+            'created_at' => '2024-03-04 12:00:00',
+            'updated_at' => '2024-03-04 12:00:00',
+        ])->save();
     }
 }
