@@ -36,12 +36,13 @@ cd Articles-App
 make
 ```
 
-`make` and `make dev` do the same thing. Setup runs first, then the command stays in the terminal. The API is at http://localhost:8000. The queue and the log tail (`pail`, when `pcntl` is loaded) run alongside the server.
+`make` and `make dev` do the same thing. Setup runs first, then the command stays in the terminal. The UI is at http://localhost:5173. The API is at http://localhost:8000. The queue and the log tail (`pail`, when `pcntl` is loaded) run alongside the server.
 
 `make setup` prepares the app without starting it:
 
 - checks PHP, Composer, Node.js, npm, and the PHP extensions
 - installs the PHP dependencies in `api/`
+- installs the npm dependencies in `web/`
 - copies `api/.env.example` to `api/.env` when that file does not exist yet
 - generates `APP_KEY` when it is empty
 - creates `api/database/database.sqlite` when it does not exist yet and runs the migrations
