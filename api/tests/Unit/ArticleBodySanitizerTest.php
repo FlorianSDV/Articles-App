@@ -24,6 +24,19 @@ test('drops scripts event handlers and javascript urls', function () {
         ->not->toContain('javascript:');
 });
 
+test('drops image event handlers javascript sources and svg', function () {
+    $body = '<p>ok</p><img src="x" onerror="alert(1)"><img src="javascript:alert(1)"><svg><script>alert(1)</script></svg>';
+
+    $safe = (new ArticleBodySanitizer)->sanitize($body);
+
+    expect($safe)
+        ->toContain('<p>ok</p>')
+        ->not->toContain('onerror')
+        ->not->toContain('javascript:')
+        ->not->toContain('script')
+        ->not->toContain('<svg');
+});
+
 test('drops style and class attributes', function () {
     expect((new ArticleBodySanitizer)->sanitize('<p style="color:red" class="text-lg">styled</p>'))
         ->toBe('<p>styled</p>');

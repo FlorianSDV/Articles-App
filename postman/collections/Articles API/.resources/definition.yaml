@@ -17,7 +17,11 @@ scripts:
       pm.request.headers.upsert({ key: 'Referer', value: 'http://localhost:8000' });
 
       if (pm.request.method !== 'GET') {
-        pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });
+        const isFormData = pm.request.body && pm.request.body.mode === 'formdata';
+
+        if (!isFormData) {
+          pm.request.headers.upsert({ key: 'Content-Type', value: 'application/json' });
+        }
 
         const xsrfToken = pm.collectionVariables.get('xsrf_token');
 

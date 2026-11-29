@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\LocalPorts;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Laravel\Sanctum\Http\Middleware\AuthenticateSession;
@@ -17,10 +18,11 @@ return [
     |
     */
 
-    'stateful' => array_values(array_filter(array_map(
-        trim(...),
+    'stateful' => LocalPorts::stateful(
         explode(',', (string) env('SANCTUM_STATEFUL_DOMAINS', '')),
-    ))),
+        env('API_PORT'),
+        env('WEB_PORT'),
+    ),
 
     /*
     |--------------------------------------------------------------------------

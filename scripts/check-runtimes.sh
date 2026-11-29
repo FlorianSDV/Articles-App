@@ -6,6 +6,7 @@ php_extensions=(
   curl
   dom
   fileinfo
+  gd
   mbstring
   openssl
   pcntl
@@ -60,7 +61,7 @@ if [ -s "$tmp" ]; then
       ;;
     *)
       echo "On Fedora, for example:"
-      echo "  sudo dnf install php-cli php-mbstring php-xml php-curl php-zip php-bcmath php-sqlite3 php-process composer"
+      echo "  sudo dnf install php-cli php-gd php-mbstring php-xml php-curl php-zip php-bcmath php-sqlite3 php-process composer"
       echo "Install Node.js 22.13 or newer with nvm or fnm."
       ;;
   esac
