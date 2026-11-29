@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\ArticleBodySanitizer;
+use App\Services\ArticleBodySanitizer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -37,14 +37,16 @@ class ArticleRequest extends FormRequest
             return;
         }
 
-        $clean = app(ArticleBodySanitizer::class)->clean($body);
+        $visible = trim(html_entity_decode(
+            strip_tags(app(ArticleBodySanitizer::class)->sanitize($body)),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8',
+        ));
 
-        if (trim(html_entity_decode(strip_tags($clean), ENT_QUOTES | ENT_HTML5, 'UTF-8')) === '') {
-            $clean = '';
+        if ($visible === '') {
+            $this->merge([
+                'body' => '',
+            ]);
         }
-
-        $this->merge([
-            'body' => $clean,
-        ]);
     }
 }

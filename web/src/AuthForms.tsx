@@ -41,7 +41,7 @@ export function LoginForm({ onSuccess }: FormProps) {
 
   return (
     <Card className="mx-auto w-full max-w-md overflow-hidden bg-secondary-background pt-0">
-      <form noValidate onSubmit={(event) => void onSubmit(event)}>
+      <form className="flex flex-col gap-(--card-spacing)" noValidate onSubmit={(event) => void onSubmit(event)}>
         <h2 className="border-b-2 border-border bg-main px-(--card-spacing) py-3 text-xl">Log in</h2>
         <CardContent className="grid gap-4">
           {message ? (
@@ -122,7 +122,7 @@ export function RegisterForm({ onSuccess }: FormProps) {
 
   return (
     <Card className="mx-auto w-full max-w-md overflow-hidden bg-secondary-background pt-0">
-      <form noValidate onSubmit={(event) => void onSubmit(event)}>
+      <form className="flex flex-col gap-(--card-spacing)" noValidate onSubmit={(event) => void onSubmit(event)}>
         <h2 className="border-b-2 border-border bg-main px-(--card-spacing) py-3 text-xl">Register</h2>
         <CardContent className="grid gap-4">
           {message ? (

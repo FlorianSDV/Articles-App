@@ -123,7 +123,9 @@ test('returns 422 when the body is longer than 65535 characters', function () {
     expect(Article::query()->count())->toBe(0);
 });
 
-test('stores safe html and drops scripts from the body', function () {
+test('returns sanitized html and stores the original body', function () {
+    $body = '<p>Hello</p><script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">click</a><a href="https://example.com">site</a>';
+
     User::factory()->create([
         'email' => 'ada@example.com',
     ]);
@@ -138,13 +140,12 @@ test('stores safe html and drops scripts from the body', function () {
     carrySessionCookies($login)
         ->postJson('/api/articles', [
             'title' => 'On computation',
-            'body' => '<p>Hello</p><script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">click</a><a href="https://example.com">site</a>',
+            'body' => $body,
         ])
         ->assertCreated()
-        ->assertJsonPath('body', '<p>Hello</p><a>click</a><a href="https://example.com">site</a>');
+        ->assertJsonPath('body', '<p>Hello</p><a rel="noopener noreferrer">click</a><a href="https://example.com" rel="noopener noreferrer">site</a>');
 
-    expect(Article::query()->where('title', 'On computation')->value('body'))
-        ->toBe('<p>Hello</p><a>click</a><a href="https://example.com">site</a>');
+    expect(Article::query()->where('title', 'On computation')->value('body'))->toBe($body);
 });
 
 test('returns 422 when the body has no visible text', function () {
