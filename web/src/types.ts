@@ -4,9 +4,15 @@ export type User = {
   email: string
 }
 
+export type Author = {
+  id: number
+  name: string
+}
+
 export type Article = {
   id: number
   user_id: number
   title: string
   body: string
+  user: Author
 }
