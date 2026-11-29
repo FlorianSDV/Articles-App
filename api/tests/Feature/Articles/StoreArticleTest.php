@@ -122,3 +122,52 @@ test('returns 422 when the body is longer than 65535 characters', function () {
 
     expect(Article::query()->count())->toBe(0);
 });
+
+test('stores safe html and drops scripts from the body', function () {
+    User::factory()->create([
+        'email' => 'ada@example.com',
+    ]);
+
+    $login = startFrontendSession()->postJson('/api/login', [
+        'email' => 'ada@example.com',
+        'password' => 'password',
+    ]);
+
+    $login->assertOk();
+
+    carrySessionCookies($login)
+        ->postJson('/api/articles', [
+            'title' => 'On computation',
+            'body' => '<p>Hello</p><script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">click</a><a href="https://example.com">site</a>',
+        ])
+        ->assertCreated()
+        ->assertJsonPath('body', '<p>Hello</p><a>click</a><a href="https://example.com">site</a>');
+
+    expect(Article::query()->where('title', 'On computation')->value('body'))
+        ->toBe('<p>Hello</p><a>click</a><a href="https://example.com">site</a>');
+});
+
+test('returns 422 when the body has no visible text', function () {
+    User::factory()->create([
+        'email' => 'ada@example.com',
+    ]);
+
+    $login = startFrontendSession()->postJson('/api/login', [
+        'email' => 'ada@example.com',
+        'password' => 'password',
+    ]);
+
+    $login->assertOk();
+
+    carrySessionCookies($login)
+        ->postJson('/api/articles', [
+            'title' => 'On computation',
+            'body' => '<p></p>',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors([
+            'body' => 'The body field is required.',
+        ]);
+
+    expect(Article::query()->count())->toBe(0);
+});

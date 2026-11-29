@@ -1,5 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { fieldErrors, formMessage, http, type FieldErrors } from './api.ts'
+import { ArticleBody } from './ArticleBody.tsx'
+import { ArticleEditor } from './ArticleEditor.tsx'
 import { useAuth } from './auth-context.ts'
 import { FieldMessages } from './FieldMessages.tsx'
 import type { Article } from './types.ts'
@@ -8,7 +10,6 @@ import { Button } from '@/components/ui/button.tsx'
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card.tsx'
 import { Input } from '@/components/ui/input.tsx'
 import { Label } from '@/components/ui/label.tsx'
-import { Textarea } from '@/components/ui/textarea.tsx'
 
 export function Articles() {
   const { user } = useAuth()
@@ -132,7 +133,7 @@ export function Articles() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="leading-relaxed whitespace-pre-wrap">{article.body}</p>
+                <ArticleBody body={article.body} />
               </CardContent>
               {user?.id === article.user_id ? (
                 <CardFooter className="gap-2">
@@ -150,6 +151,12 @@ export function Articles() {
       ))}
     </section>
   )
+}
+
+function isEmptyArticleBody(body: string): boolean {
+  const text = body.replace(/<[^>]*>/g, '').replace(/&nbsp;|&#160;/gi, ' ')
+
+  return text.trim() === ''
 }
 
 type ArticleFormProps = {
@@ -177,9 +184,15 @@ function ArticleForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setPending(true)
     setErrors({})
     setMessage(null)
+
+    if (isEmptyArticleBody(body)) {
+      setErrors({ body: ['The body field is required.'] })
+      return
+    }
+
+    setPending(true)
 
     try {
       await onSubmit(title, body)
@@ -210,12 +223,7 @@ function ArticleForm({
       </div>
       <div className="grid gap-2">
         <Label htmlFor={bodyId}>Body</Label>
-        <Textarea
-          id={bodyId}
-          className="min-h-32"
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-        />
+        <ArticleEditor id={bodyId} value={body} disabled={pending} onChange={setBody} />
         <FieldMessages errors={errors} name="body" />
       </div>
       <div className="flex items-center gap-2">
