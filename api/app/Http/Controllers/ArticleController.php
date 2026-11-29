@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ArticleRequest;
+use App\Http\Requests\IndexArticleRequest;
 use App\Models\Article;
+use App\Models\User;
 use App\Services\ArticleImage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
@@ -16,13 +19,39 @@ class ArticleController extends Controller
     use AuthorizesRequests;
 
     /**
-     * List every article, newest first.
+     * List articles, newest first.
+     *
+     * An optional search term matches the title or the body.
+     * Optional user ids limit the list to articles by those people.
      *
      * @return Collection<int, Article>
      */
-    public function index(): Collection
+    public function index(IndexArticleRequest $request): Collection
     {
-        return Article::query()->latest('id')->get();
+        $search = $request->string('search')->trim()->value();
+        /** @var list<int|string> $userIds */
+        $userIds = $request->validated('user_ids', []);
+
+        return Article::query()
+            ->with('user:id,name')
+            ->when($search !== '', fn (Builder $query) => $query->whereTitleOrBodyContains($search))
+            ->when($userIds !== [], fn (Builder $query) => $query->whereIn('user_id', $userIds))
+            ->latest('id')
+            ->get();
+    }
+
+    /**
+     * List people who have written at least one article, by name.
+     *
+     * @return Collection<int, User>
+     */
+    public function authors(): Collection
+    {
+        return User::query()
+            ->whereHas('articles')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get(['id', 'name']);
     }
 
     /**
@@ -40,6 +69,8 @@ class ArticleController extends Controller
             return $article;
         });
 
+        $article->load('user:id,name');
+
         return response()->json($article, 201);
     }
 
@@ -55,6 +86,8 @@ class ArticleController extends Controller
 
             $this->syncImage($request, $article, $images);
         });
+
+        $article->load('user:id,name');
 
         return response()->json($article);
     }

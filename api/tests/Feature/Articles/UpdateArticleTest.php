@@ -31,6 +31,7 @@ test('returns 401 when no session is present', function () {
 
 test('updates an article for its owner', function () {
     $owner = User::factory()->create([
+        'name' => 'Ada Lovelace',
         'email' => 'ada@example.com',
     ]);
 
@@ -59,6 +60,9 @@ test('updates an article for its owner', function () {
     $response->assertJsonPath('title', 'On the difference engine');
     $response->assertJsonPath('body', 'A machine for calculating tables.');
     $response->assertJsonPath('user_id', $owner->id);
+    $response->assertJsonPath('user.id', $owner->id);
+    $response->assertJsonPath('user.name', 'Ada Lovelace');
+    $response->assertJsonMissingPath('user.email');
 
     $article->refresh();
 

@@ -20,6 +20,7 @@ test('returns 401 when no session is present', function () {
 
 test('creates an article for the authenticated user', function () {
     $user = User::factory()->create([
+        'name' => 'Ada Lovelace',
         'email' => 'ada@example.com',
     ]);
 
@@ -42,6 +43,9 @@ test('creates an article for the authenticated user', function () {
     $response->assertJsonPath('title', 'On computation');
     $response->assertJsonPath('body', 'The analytical engine weaves algebraic patterns.');
     $response->assertJsonPath('user_id', $user->id);
+    $response->assertJsonPath('user.id', $user->id);
+    $response->assertJsonPath('user.name', 'Ada Lovelace');
+    $response->assertJsonMissingPath('user.email');
 
     $article = Article::query()->where('title', 'On computation')->first();
 

@@ -103,8 +103,8 @@ export function formMessage(error: unknown): string | null {
 }
 
 export const http = {
-  get<T>(url: string): Promise<T> {
-    return request<T>({ url, method: 'get' })
+  get<T>(url: string, params?: Record<string, unknown>): Promise<T> {
+    return request<T>({ url, method: 'get', params })
   },
 
   post<T>(url: string, data?: unknown): Promise<T> {

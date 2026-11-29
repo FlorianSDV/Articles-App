@@ -8,6 +8,7 @@ use Database\Factories\ArticleFactory;
 use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -57,6 +58,21 @@ class Article extends Model
             }
 
             return Storage::disk('public')->url($this->image_path);
+        });
+    }
+
+    /**
+     * Limit the query to articles whose title or body contains the term.
+     *
+     * @param  Builder<Article>  $query
+     */
+    public function scopeWhereTitleOrBodyContains(Builder $query, string $term): void
+    {
+        $like = '%'.addcslashes($term, '%_\\').'%';
+
+        $query->where(function (Builder $query) use ($like): void {
+            $query->whereRaw("title like ? escape '\\'", [$like])
+                ->orWhereRaw("body like ? escape '\\'", [$like]);
         });
     }
 }

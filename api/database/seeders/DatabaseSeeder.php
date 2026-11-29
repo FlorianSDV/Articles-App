@@ -58,5 +58,21 @@ No two factions play the same. The fourteen factions differ in cost, range, and 
 TEXT,
             ],
         ]);
+
+        $ada = User::factory()->create([
+            'name' => 'Ada Lovelace',
+            'email' => 'ada@example.com',
+        ]);
+
+        $ada->articles()->create([
+            'title' => 'Notes on the analytical engine',
+            'body' => <<<'TEXT'
+The analytical engine was a design, not a machine that was finished in its author's lifetime. Charles Babbage drew it as a general-purpose calculator: a store for numbers, a mill for arithmetic, and a way to feed instructions on punched cards. What Ada Lovelace added, in her notes on Luigi Menabrea's description of the engine, was a reading of what those cards could mean.
+
+She worked through a method for computing Bernoulli numbers and showed the steps the engine would take. The notes also argue that the engine could operate on things other than quantity, as long as those things could be expressed in symbols the mill could combine. A machine that only tabulates is a calculator. A machine that follows a composed sequence of operations is something else.
+
+The engine was never built as drawn. The notes remain the part that travels: a precise account of a program, written before there was hardware to run it, and a claim about what a machine of that kind could be asked to do.
+TEXT,
+        ]);
     }
 }
