@@ -10,7 +10,7 @@ test('returns 401 when no session is present', function () {
     startFrontendSession()
         ->postJson('/api/articles', [
             'title' => 'On computation',
-            'body' => 'The analytical engine weaves algebraic patterns.',
+            'content' => 'The analytical engine weaves algebraic patterns.',
         ])
         ->assertUnauthorized()
         ->assertJsonPath('message', 'Unauthenticated.');
@@ -35,13 +35,13 @@ test('creates an article for the authenticated user', function () {
 
     $response = carrySessionCookies($login)->postJson('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'user_id' => $other->id,
     ]);
 
     $response->assertCreated();
     $response->assertJsonPath('title', 'On computation');
-    $response->assertJsonPath('body', 'The analytical engine weaves algebraic patterns.');
+    $response->assertJsonPath('content', 'The analytical engine weaves algebraic patterns.');
     $response->assertJsonPath('user_id', $user->id);
     $response->assertJsonPath('user.id', $user->id);
     $response->assertJsonPath('user.name', 'Ada Lovelace');
@@ -50,7 +50,7 @@ test('creates an article for the authenticated user', function () {
     $article = Article::query()->where('title', 'On computation')->first();
 
     $this->assertModelExists($article);
-    expect($article->body)->toBe('The analytical engine weaves algebraic patterns.')
+    expect($article->content)->toBe('The analytical engine weaves algebraic patterns.')
         ->and($article->user_id)->toBe($user->id);
 });
 
@@ -71,7 +71,7 @@ test('returns 422 when the payload is empty', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors([
             'title' => 'The title field is required.',
-            'body' => 'The body field is required.',
+            'content' => 'The content field is required.',
         ]);
 
     expect(Article::query()->count())->toBe(0);
@@ -92,7 +92,7 @@ test('returns 422 when the title is longer than 255 characters', function () {
     carrySessionCookies($login)
         ->postJson('/api/articles', [
             'title' => str_repeat('a', 256),
-            'body' => 'The analytical engine weaves algebraic patterns.',
+            'content' => 'The analytical engine weaves algebraic patterns.',
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors([
@@ -102,7 +102,7 @@ test('returns 422 when the title is longer than 255 characters', function () {
     expect(Article::query()->count())->toBe(0);
 });
 
-test('returns 422 when the body is longer than 65535 characters', function () {
+test('returns 422 when the content is longer than 65535 characters', function () {
     User::factory()->create([
         'email' => 'ada@example.com',
     ]);
@@ -117,11 +117,11 @@ test('returns 422 when the body is longer than 65535 characters', function () {
     carrySessionCookies($login)
         ->postJson('/api/articles', [
             'title' => 'On computation',
-            'body' => str_repeat('a', 65536),
+            'content' => str_repeat('a', 65536),
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors([
-            'body' => 'The body field must not be greater than 65535 characters.',
+            'content' => 'The content field must not be greater than 65535 characters.',
         ]);
 
     expect(Article::query()->count())->toBe(0);
@@ -145,15 +145,15 @@ test('returns and stores sanitized html', function () {
     carrySessionCookies($login)
         ->postJson('/api/articles', [
             'title' => 'On computation',
-            'body' => $body,
+            'content' => $body,
         ])
         ->assertCreated()
-        ->assertJsonPath('body', $safe);
+        ->assertJsonPath('content', $safe);
 
-    expect(Article::query()->where('title', 'On computation')->value('body'))->toBe($safe);
+    expect(Article::query()->where('title', 'On computation')->value('content'))->toBe($safe);
 });
 
-test('returns 422 when the body has no visible text', function () {
+test('returns 422 when the content has no visible text', function () {
     User::factory()->create([
         'email' => 'ada@example.com',
     ]);
@@ -168,11 +168,11 @@ test('returns 422 when the body has no visible text', function () {
     carrySessionCookies($login)
         ->postJson('/api/articles', [
             'title' => 'On computation',
-            'body' => '<p></p>',
+            'content' => '<p></p>',
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors([
-            'body' => 'The body field is required.',
+            'content' => 'The content field is required.',
         ]);
 
     expect(Article::query()->count())->toBe(0);

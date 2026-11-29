@@ -21,7 +21,7 @@ class ArticleController extends Controller
     /**
      * List articles, newest first.
      *
-     * An optional search term matches the title or the body.
+     * An optional search term matches the title or the content.
      * Optional user ids limit the list to articles by those people.
      * Optional from and to dates limit the list to articles written on those days, inclusive.
      *
@@ -68,8 +68,8 @@ class ArticleController extends Controller
     {
         $article = DB::transaction(function () use ($request, $images): Article {
             // safe() ensures only validated values are passed to the create method.
-            // only(['title', 'body']) ensures only the title and body are passed to the create method.
-            $article = $request->user()->articles()->create($request->safe()->only(['title', 'body']));
+            // only(['title', 'content']) ensures only the title and content are passed to the create method.
+            $article = $request->user()->articles()->create($request->safe()->only(['title', 'content']));
 
             $this->syncImage($request, $article, $images);
 
@@ -89,7 +89,7 @@ class ArticleController extends Controller
         $this->authorize('update', $article);
 
         DB::transaction(function () use ($request, $article, $images): void {
-            $article->update($request->safe()->only(['title', 'body']));
+            $article->update($request->safe()->only(['title', 'content']));
 
             $this->syncImage($request, $article, $images);
         });

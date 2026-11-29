@@ -9,7 +9,7 @@ body:
     - key: title
       type: text
       value: On computation
-    - key: body
+    - key: content
       type: text
       value: The analytical engine weaves algebraic patterns.
     - key: image

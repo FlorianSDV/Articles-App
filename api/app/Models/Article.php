@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
-#[Fillable(['title', 'body'])]
+#[Fillable(['title', 'content'])]
 #[Hidden(['image_path'])]
 #[Appends(['image_url'])]
 class Article extends Model
@@ -36,11 +36,11 @@ class Article extends Model
     }
 
     /**
-     * Store the article body as sanitized HTML.
+     * Store the article content as sanitized HTML.
      *
      * @return Attribute<string, string>
      */
-    protected function body(): Attribute
+    protected function content(): Attribute
     {
         return Attribute::set(
             fn (string $value): string => app(ArticleBodySanitizer::class)->sanitize($value),
@@ -54,7 +54,7 @@ class Article extends Model
     {
         $values = parent::toArray();
 
-        $values['body'] = app(ArticleBodySanitizer::class)->sanitize((string) $values['body']);
+        $values['content'] = app(ArticleBodySanitizer::class)->sanitize((string) $values['content']);
 
         return $values;
     }
@@ -74,7 +74,7 @@ class Article extends Model
     }
 
     /**
-     * Limit the query to articles whose title or body contains the term.
+     * Limit the query to articles whose title or content contains the term.
      *
      * @param  Builder<Article>  $query
      */
@@ -84,7 +84,7 @@ class Article extends Model
 
         $query->where(function (Builder $query) use ($like): void {
             $query->whereRaw("title like ? escape '\\'", [$like])
-                ->orWhereRaw("body like ? escape '\\'", [$like]);
+                ->orWhereRaw("content like ? escape '\\'", [$like]);
         });
     }
 }

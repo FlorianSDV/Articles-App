@@ -285,7 +285,7 @@ export function Articles() {
             <CardContent>
               <ArticleForm
                 initialTitle={article.title}
-                initialBody={article.body}
+                initialContent={article.content}
                 submitLabel="Save"
                 initialImageUrl={article.image_url}
                 onSubmit={(draft) => update(article.id, draft)}
@@ -312,7 +312,7 @@ export function Articles() {
                     className="mb-4 max-h-80 w-full rounded-base border-2 border-border object-cover"
                   />
                 ) : null}
-                <ArticleBody body={article.body} />
+                <ArticleBody body={article.content} />
               </CardContent>
               {user?.id === article.user_id ? (
                 <CardFooter className="gap-2">
@@ -340,7 +340,7 @@ function isEmptyArticleBody(body: string): boolean {
 
 type ArticleDraft = {
   title: string
-  body: string
+  content: string
   image: File | null
   removeImage: boolean
 }
@@ -353,7 +353,7 @@ function articleFormData(draft: ArticleDraft, method?: 'PUT'): FormData {
   }
 
   data.append('title', draft.title)
-  data.append('body', draft.body)
+  data.append('content', draft.content)
 
   if (draft.image) {
     data.append('image', draft.image)
@@ -368,7 +368,7 @@ function articleFormData(draft: ArticleDraft, method?: 'PUT'): FormData {
 
 type ArticleFormProps = {
   initialTitle?: string
-  initialBody?: string
+  initialContent?: string
   initialImageUrl?: string | null
   submitLabel: string
   onSubmit: (draft: ArticleDraft) => Promise<void>
@@ -377,18 +377,18 @@ type ArticleFormProps = {
 
 function ArticleForm({
   initialTitle = '',
-  initialBody = '',
+  initialContent = '',
   initialImageUrl = null,
   submitLabel,
   onSubmit,
   onCancel,
 }: ArticleFormProps) {
   const titleId = useId()
-  const bodyId = useId()
+  const contentId = useId()
   const imageId = useId()
   const fileRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(initialTitle)
-  const [body, setBody] = useState(initialBody)
+  const [content, setContent] = useState(initialContent)
   const [image, setImage] = useState<File | null>(null)
   const [removeImage, setRemoveImage] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -400,19 +400,29 @@ function ArticleForm({
     setErrors({})
     setMessage(null)
 
-    if (isEmptyArticleBody(body)) {
-      setErrors({ body: ['The body field is required.'] })
+    const nextErrors: FieldErrors = {}
+
+    if (title.trim() === '') {
+      nextErrors.title = ['The title field is required.']
+    }
+
+    if (isEmptyArticleBody(content)) {
+      nextErrors.content = ['The content field is required.']
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors)
       return
     }
 
     setPending(true)
 
     try {
-      await onSubmit({ title, body, image, removeImage: removeImage && image === null })
+      await onSubmit({ title, content, image, removeImage: removeImage && image === null })
 
       if (!onCancel) {
         setTitle('')
-        setBody('')
+        setContent('')
         setImage(null)
         setRemoveImage(false)
 
@@ -441,9 +451,9 @@ function ArticleForm({
         <FieldMessages errors={errors} name="title" />
       </div>
       <div className="grid gap-2">
-        <Label htmlFor={bodyId}>Body</Label>
-        <ArticleEditor id={bodyId} value={body} disabled={pending} onChange={setBody} />
-        <FieldMessages errors={errors} name="body" />
+        <Label htmlFor={contentId}>Content</Label>
+        <ArticleEditor id={contentId} value={content} disabled={pending} onChange={setContent} />
+        <FieldMessages errors={errors} name="content" />
       </div>
       <div className="grid gap-2">
         <Label htmlFor={imageId}>Image</Label>

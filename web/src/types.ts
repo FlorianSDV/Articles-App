@@ -13,7 +13,7 @@ export type Article = {
   id: number
   user_id: number
   title: string
-  body: string
+  content: string
   image_url: string | null
   created_at: string
   user: Author

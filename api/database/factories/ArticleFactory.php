@@ -21,7 +21,7 @@ class ArticleFactory extends Factory
         return [
             'user_id' => User::factory(),
             'title' => fake()->sentence(),
-            'body' => fake()->paragraph(),
+            'content' => fake()->paragraph(),
         ];
     }
 }

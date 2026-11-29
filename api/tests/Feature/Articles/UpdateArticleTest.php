@@ -11,13 +11,13 @@ test('returns 401 when no session is present', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     startFrontendSession()
         ->putJson('/api/articles/'.$article->id, [
             'title' => 'On the difference engine',
-            'body' => 'A machine for calculating tables.',
+            'content' => 'A machine for calculating tables.',
         ])
         ->assertUnauthorized()
         ->assertJsonPath('message', 'Unauthenticated.');
@@ -25,7 +25,7 @@ test('returns 401 when no session is present', function () {
     $article->refresh();
 
     expect($article->title)->toBe('On computation')
-        ->and($article->body)->toBe('The analytical engine weaves algebraic patterns.')
+        ->and($article->content)->toBe('The analytical engine weaves algebraic patterns.')
         ->and($article->user_id)->toBe($owner->id);
 });
 
@@ -39,7 +39,7 @@ test('updates an article for its owner', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $login = startFrontendSession()->postJson('/api/login', [
@@ -51,14 +51,14 @@ test('updates an article for its owner', function () {
 
     $response = carrySessionCookies($login)->putJson('/api/articles/'.$article->id, [
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
         'user_id' => $other->id,
     ]);
 
     $response->assertOk();
     $response->assertJsonPath('id', $article->id);
     $response->assertJsonPath('title', 'On the difference engine');
-    $response->assertJsonPath('body', 'A machine for calculating tables.');
+    $response->assertJsonPath('content', 'A machine for calculating tables.');
     $response->assertJsonPath('user_id', $owner->id);
     $response->assertJsonPath('user.id', $owner->id);
     $response->assertJsonPath('user.name', 'Ada Lovelace');
@@ -67,7 +67,7 @@ test('updates an article for its owner', function () {
     $article->refresh();
 
     expect($article->title)->toBe('On the difference engine')
-        ->and($article->body)->toBe('A machine for calculating tables.')
+        ->and($article->content)->toBe('A machine for calculating tables.')
         ->and($article->user_id)->toBe($owner->id);
 });
 
@@ -80,7 +80,7 @@ test('returns 403 when another user updates the article', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $login = startFrontendSession()->postJson('/api/login', [
@@ -93,14 +93,14 @@ test('returns 403 when another user updates the article', function () {
     carrySessionCookies($login)
         ->putJson('/api/articles/'.$article->id, [
             'title' => 'On the difference engine',
-            'body' => 'A machine for calculating tables.',
+            'content' => 'A machine for calculating tables.',
         ])
         ->assertForbidden();
 
     $article->refresh();
 
     expect($article->title)->toBe('On computation')
-        ->and($article->body)->toBe('The analytical engine weaves algebraic patterns.')
+        ->and($article->content)->toBe('The analytical engine weaves algebraic patterns.')
         ->and($article->user_id)->toBe($owner->id);
 });
 
@@ -111,7 +111,7 @@ test('returns 422 when the payload is empty', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $login = startFrontendSession()->postJson('/api/login', [
@@ -126,13 +126,13 @@ test('returns 422 when the payload is empty', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors([
             'title' => 'The title field is required.',
-            'body' => 'The body field is required.',
+            'content' => 'The content field is required.',
         ]);
 
     $article->refresh();
 
     expect($article->title)->toBe('On computation')
-        ->and($article->body)->toBe('The analytical engine weaves algebraic patterns.')
+        ->and($article->content)->toBe('The analytical engine weaves algebraic patterns.')
         ->and($article->user_id)->toBe($owner->id);
 });
 
@@ -143,7 +143,7 @@ test('returns 422 when the title is longer than 255 characters', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $login = startFrontendSession()->postJson('/api/login', [
@@ -156,7 +156,7 @@ test('returns 422 when the title is longer than 255 characters', function () {
     carrySessionCookies($login)
         ->putJson('/api/articles/'.$article->id, [
             'title' => str_repeat('a', 256),
-            'body' => 'The analytical engine weaves algebraic patterns.',
+            'content' => 'The analytical engine weaves algebraic patterns.',
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors([
@@ -166,18 +166,18 @@ test('returns 422 when the title is longer than 255 characters', function () {
     $article->refresh();
 
     expect($article->title)->toBe('On computation')
-        ->and($article->body)->toBe('The analytical engine weaves algebraic patterns.')
+        ->and($article->content)->toBe('The analytical engine weaves algebraic patterns.')
         ->and($article->user_id)->toBe($owner->id);
 });
 
-test('returns 422 when the body is longer than 65535 characters', function () {
+test('returns 422 when the content is longer than 65535 characters', function () {
     $owner = User::factory()->create([
         'email' => 'ada@example.com',
     ]);
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $login = startFrontendSession()->postJson('/api/login', [
@@ -190,17 +190,17 @@ test('returns 422 when the body is longer than 65535 characters', function () {
     carrySessionCookies($login)
         ->putJson('/api/articles/'.$article->id, [
             'title' => 'On computation',
-            'body' => str_repeat('a', 65536),
+            'content' => str_repeat('a', 65536),
         ])
         ->assertUnprocessable()
         ->assertJsonValidationErrors([
-            'body' => 'The body field must not be greater than 65535 characters.',
+            'content' => 'The content field must not be greater than 65535 characters.',
         ]);
 
     $article->refresh();
 
     expect($article->title)->toBe('On computation')
-        ->and($article->body)->toBe('The analytical engine weaves algebraic patterns.')
+        ->and($article->content)->toBe('The analytical engine weaves algebraic patterns.')
         ->and($article->user_id)->toBe($owner->id);
 });
 
@@ -221,7 +221,7 @@ test('returns 404 when the article does not exist', function () {
     carrySessionCookies($login)
         ->putJson('/api/articles/'.($article->id + 1), [
             'title' => 'On the difference engine',
-            'body' => 'A machine for calculating tables.',
+            'content' => 'A machine for calculating tables.',
         ])
         ->assertNotFound();
 
