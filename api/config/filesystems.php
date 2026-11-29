@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\LocalPorts;
+
 return [
 
     /*
@@ -41,7 +43,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            'url' => LocalPorts::apiUrl((string) env('APP_URL', 'http://localhost'), env('API_PORT')).'/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
