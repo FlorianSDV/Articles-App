@@ -10,7 +10,7 @@ export function FieldMessages({ errors, name }: { errors: FieldErrors; name: str
   return (
     <>
       {messages.map((message) => (
-        <span className="error" key={message}>
+        <span role="alert" className="block border-l-4 border-chart-3 pl-2 text-sm font-heading" key={message}>
           {message}
         </span>
       ))}

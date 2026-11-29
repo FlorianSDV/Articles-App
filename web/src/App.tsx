@@ -3,6 +3,8 @@ import { formMessage } from './api.ts'
 import { Articles } from './Articles.tsx'
 import { LoginForm, RegisterForm } from './AuthForms.tsx'
 import { useAuth } from './auth-context.ts'
+import { Alert, AlertDescription } from '@/components/ui/alert.tsx'
+import { Button } from '@/components/ui/button.tsx'
 
 type Screen = 'articles' | 'login' | 'register'
 
@@ -24,38 +26,55 @@ function App() {
   }
 
   return (
-    <div className="app">
-      <header>
-        <h1>
-          <button type="button" onClick={() => setScreen('articles')}>
-            Articles
-          </button>
-        </h1>
-        <nav>
-          {loading ? <span>Loading…</span> : null}
-          {!loading && user ? (
-            <>
-              <span>{user.name}</span>
-              <button type="button" onClick={() => void onLogout()}>
-                Log out
-              </button>
-            </>
-          ) : null}
-          {!loading && !user ? (
-            <>
-              <button type="button" onClick={() => setScreen('login')}>
-                Log in
-              </button>
-              <button type="button" onClick={() => setScreen('register')}>
-                Register
-              </button>
-            </>
-          ) : null}
-        </nav>
+    <div className="min-h-svh bg-background text-foreground">
+      <div className="h-2 bg-main" />
+      <header className="border-b-4 border-border bg-secondary-background">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 px-4 py-4">
+          <h1>
+            <button
+              type="button"
+              className="border-2 border-border bg-main px-3 py-1 font-display text-2xl leading-none font-normal text-main-foreground shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 focus-visible:outline-hidden"
+              onClick={() => setScreen('articles')}
+            >
+              Articles
+            </button>
+          </h1>
+          <nav className="flex flex-wrap items-center justify-end gap-2">
+            {loading ? <span className="text-sm font-heading">Loading…</span> : null}
+            {!loading && user ? (
+              <>
+                <span className="border-2 border-border bg-background px-2.5 py-1 text-sm font-heading">
+                  {user.name}
+                </span>
+                <Button variant="neutral" type="button" onClick={() => void onLogout()}>
+                  Log out
+                </Button>
+              </>
+            ) : null}
+            {!loading && !user ? (
+              <>
+                <Button variant="neutral" type="button" onClick={() => setScreen('login')}>
+                  Log in
+                </Button>
+                <Button type="button" onClick={() => setScreen('register')}>
+                  Register
+                </Button>
+              </>
+            ) : null}
+          </nav>
+        </div>
       </header>
-      <main>
-        {logoutError ? <p className="error">{logoutError}</p> : null}
-        {loading ? <p>Loading…</p> : null}
+      <main className="mx-auto max-w-3xl px-4 py-8">
+        {logoutError ? (
+          <Alert variant="destructive" className="mb-6">
+            <AlertDescription>{logoutError}</AlertDescription>
+          </Alert>
+        ) : null}
+        {loading ? (
+          <p className="border-2 border-border bg-secondary-background px-4 py-3 font-heading shadow-shadow">
+            Loading…
+          </p>
+        ) : null}
         {showAuth && screen === 'login' ? <LoginForm onSuccess={() => setScreen('articles')} /> : null}
         {showAuth && screen === 'register' ? (
           <RegisterForm onSuccess={() => setScreen('articles')} />
