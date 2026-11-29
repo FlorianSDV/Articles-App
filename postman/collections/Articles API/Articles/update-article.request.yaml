@@ -11,5 +11,5 @@ body:
   content: |-
     {
       "title": "On computation, revised",
-      "body": "The analytical engine weaves algebraic patterns."
+      "content": "The analytical engine weaves algebraic patterns."
     }

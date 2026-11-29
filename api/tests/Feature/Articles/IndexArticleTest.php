@@ -16,12 +16,12 @@ test('returns every article for a guest', function () {
 
     $older = Article::factory()->for($ada)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $newer = Article::factory()->for($charles)->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     frontend()
@@ -30,14 +30,14 @@ test('returns every article for a guest', function () {
         ->assertJsonCount(2)
         ->assertJsonPath('0.id', $newer->id)
         ->assertJsonPath('0.title', 'On the difference engine')
-        ->assertJsonPath('0.body', 'A machine for calculating tables.')
+        ->assertJsonPath('0.content', 'A machine for calculating tables.')
         ->assertJsonPath('0.user_id', $charles->id)
         ->assertJsonPath('0.user.id', $charles->id)
         ->assertJsonPath('0.user.name', 'Charles Babbage')
         ->assertJsonMissingPath('0.user.email')
         ->assertJsonPath('1.id', $older->id)
         ->assertJsonPath('1.title', 'On computation')
-        ->assertJsonPath('1.body', 'The analytical engine weaves algebraic patterns.')
+        ->assertJsonPath('1.content', 'The analytical engine weaves algebraic patterns.')
         ->assertJsonPath('1.user_id', $ada->id)
         ->assertJsonPath('1.user.id', $ada->id)
         ->assertJsonPath('1.user.name', 'Ada Lovelace')
@@ -52,12 +52,12 @@ test('returns every article for an authenticated user', function () {
 
     $older = Article::factory()->for($ada)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $newer = Article::factory()->for($charles)->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     $login = startFrontendSession()->postJson('/api/login', [
@@ -73,11 +73,11 @@ test('returns every article for an authenticated user', function () {
         ->assertJsonCount(2)
         ->assertJsonPath('0.id', $newer->id)
         ->assertJsonPath('0.title', 'On the difference engine')
-        ->assertJsonPath('0.body', 'A machine for calculating tables.')
+        ->assertJsonPath('0.content', 'A machine for calculating tables.')
         ->assertJsonPath('0.user_id', $charles->id)
         ->assertJsonPath('1.id', $older->id)
         ->assertJsonPath('1.title', 'On computation')
-        ->assertJsonPath('1.body', 'The analytical engine weaves algebraic patterns.')
+        ->assertJsonPath('1.content', 'The analytical engine weaves algebraic patterns.')
         ->assertJsonPath('1.user_id', $ada->id);
 });
 
@@ -86,12 +86,12 @@ test('returns articles whose title contains the search term', function () {
 
     Article::factory()->for($user)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $match = Article::factory()->for($user)->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     frontend()
@@ -102,17 +102,17 @@ test('returns articles whose title contains the search term', function () {
         ->assertJsonPath('0.title', 'On the difference engine');
 });
 
-test('returns articles whose body contains the search term', function () {
+test('returns articles whose content contains the search term', function () {
     $user = User::factory()->create();
 
     $match = Article::factory()->for($user)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     Article::factory()->for($user)->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     frontend()
@@ -120,7 +120,7 @@ test('returns articles whose body contains the search term', function () {
         ->assertOk()
         ->assertJsonCount(1)
         ->assertJsonPath('0.id', $match->id)
-        ->assertJsonPath('0.body', 'The analytical engine weaves algebraic patterns.');
+        ->assertJsonPath('0.content', 'The analytical engine weaves algebraic patterns.');
 });
 
 test('matches the search term regardless of case and keeps newest first', function () {
@@ -128,12 +128,12 @@ test('matches the search term regardless of case and keeps newest first', functi
 
     $older = Article::factory()->for($user)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $newer = Article::factory()->for($user)->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     frontend()
@@ -147,7 +147,7 @@ test('matches the search term regardless of case and keeps newest first', functi
 test('returns an empty list when nothing matches', function () {
     Article::factory()->for(User::factory())->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     frontend()
@@ -159,12 +159,12 @@ test('returns an empty list when nothing matches', function () {
 test('returns every article when the search term is blank', function () {
     $older = Article::factory()->for(User::factory())->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $newer = Article::factory()->for(User::factory())->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     frontend()
@@ -180,12 +180,12 @@ test('treats percent signs in the search term as literal text', function () {
 
     $match = Article::factory()->for($user)->create([
         'title' => 'Growth of 100%',
-        'body' => 'A measured increase.',
+        'content' => 'A measured increase.',
     ]);
 
     Article::factory()->for($user)->create([
         'title' => 'Growth of 1000',
-        'body' => 'A larger count.',
+        'content' => 'A larger count.',
     ]);
 
     frontend()
@@ -220,12 +220,12 @@ test('returns articles written by one person', function () {
 
     Article::factory()->for($ada)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $match = Article::factory()->for($charles)->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     frontend()
@@ -245,17 +245,17 @@ test('returns articles written by any of the chosen people, newest first', funct
 
     $older = Article::factory()->for($ada)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     Article::factory()->for($charles)->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     $newer = Article::factory()->for($grace)->create([
         'title' => 'On the compiler',
-        'body' => 'A program that writes programs.',
+        'content' => 'A program that writes programs.',
     ]);
 
     frontend()
@@ -274,17 +274,17 @@ test('returns articles that match the search term and the chosen people', functi
 
     $match = Article::factory()->for($ada)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     Article::factory()->for($ada)->create([
         'title' => 'On the difference engine',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ]);
 
     Article::factory()->for($charles)->create([
         'title' => 'On computation too',
-        'body' => 'Another look at the analytical engine.',
+        'content' => 'Another look at the analytical engine.',
     ]);
 
     frontend()
@@ -425,21 +425,21 @@ test('returns articles that match the date, the search term, and the chosen peop
 
     $match = Article::factory()->for($ada)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'created_at' => '2024-03-02 12:00:00',
         'updated_at' => '2024-03-02 12:00:00',
     ]);
 
     Article::factory()->for($ada)->create([
         'title' => 'On computation later',
-        'body' => 'Another look at the analytical engine.',
+        'content' => 'Another look at the analytical engine.',
         'created_at' => '2024-03-05 12:00:00',
         'updated_at' => '2024-03-05 12:00:00',
     ]);
 
     Article::factory()->for($charles)->create([
         'title' => 'On computation too',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
         'created_at' => '2024-03-02 18:00:00',
         'updated_at' => '2024-03-02 18:00:00',
     ]);

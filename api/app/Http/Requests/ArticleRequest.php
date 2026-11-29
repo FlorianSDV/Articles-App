@@ -27,7 +27,7 @@ class ArticleRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:255'],
-            'body' => ['required', 'string', 'max:65535'],
+            'content' => ['required', 'string', 'max:65535'],
             'image' => [
                 'nullable',
                 File::image()
@@ -41,21 +41,21 @@ class ArticleRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $body = $this->input('body');
+        $content = $this->input('content');
 
-        if (! is_string($body) || strlen($body) > 65535) {
+        if (! is_string($content) || strlen($content) > 65535) {
             return;
         }
 
         $visible = trim(html_entity_decode(
-            strip_tags(app(ArticleBodySanitizer::class)->sanitize($body)),
+            strip_tags(app(ArticleBodySanitizer::class)->sanitize($content)),
             ENT_QUOTES | ENT_HTML5,
             'UTF-8',
         ));
 
         if ($visible === '') {
             $this->merge([
-                'body' => '',
+                'content' => '',
             ]);
         }
     }

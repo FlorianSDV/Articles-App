@@ -20,7 +20,7 @@ test('stores one reencoded webp and hides the client filename', function () {
 
     $response = $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->image('<script>alert(1)</script>.jpg', 20, 20),
     ]);
 
@@ -61,7 +61,7 @@ test('leaves image_url null when no file is uploaded', function () {
 
     $client->postJson('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ])
         ->assertCreated()
         ->assertJsonPath('image_url', null);
@@ -79,7 +79,7 @@ test('keeps the stored image when an update omits the file', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->image('photo.jpg'),
     ])->assertCreated();
 
@@ -88,7 +88,7 @@ test('keeps the stored image when an update omits the file', function () {
 
     $client->putJson('/api/articles/'.$article->id, [
         'title' => 'On computation, revised',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
     ])
         ->assertOk()
         ->assertJsonPath('image_url', Storage::disk('public')->url($path));
@@ -104,7 +104,7 @@ test('replaces the stored image and deletes the previous file', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->image('first.jpg'),
     ])->assertCreated();
 
@@ -114,7 +114,7 @@ test('replaces the stored image and deletes the previous file', function () {
     $client->post('/api/articles/'.$article->id, [
         '_method' => 'PUT',
         'title' => 'On computation, revised',
-        'body' => 'A machine for calculating tables.',
+        'content' => 'A machine for calculating tables.',
         'image' => UploadedFile::fake()->image('second.png'),
     ])
         ->assertOk()
@@ -136,7 +136,7 @@ test('a new file wins when remove_image is also set', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->image('first.jpg'),
         'remove_image' => '1',
     ])->assertCreated();
@@ -154,7 +154,7 @@ test('removes the stored image when remove_image is true', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->image('photo.jpg'),
     ])->assertCreated();
 
@@ -164,7 +164,7 @@ test('removes the stored image when remove_image is true', function () {
     $client->post('/api/articles/'.$article->id, [
         '_method' => 'PUT',
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'remove_image' => '1',
     ])
         ->assertOk()
@@ -181,7 +181,7 @@ test('deletes the stored image with the article', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->image('photo.jpg'),
     ])->assertCreated();
 
@@ -201,7 +201,7 @@ test('rejects an svg upload', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->createWithContent(
             'icon.svg',
             '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
@@ -221,7 +221,7 @@ test('rejects html renamed as a jpeg', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->createWithContent(
             'photo.jpg',
             '<html><script>alert(1)</script></html>',
@@ -241,7 +241,7 @@ test('rejects an image larger than 2 megabytes', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->image('big.jpg')->size(2049),
     ])
         ->assertUnprocessable()
@@ -258,7 +258,7 @@ test('rejects an image larger than 4096 pixels', function () {
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->image('wide.jpg', 4097, 10),
     ])
         ->assertUnprocessable()
@@ -273,7 +273,7 @@ test('returns 401 when a guest uploads an image', function () {
         ->withHeader('Accept', 'application/json')
         ->post('/api/articles', [
             'title' => 'On computation',
-            'body' => 'The analytical engine weaves algebraic patterns.',
+            'content' => 'The analytical engine weaves algebraic patterns.',
             'image' => UploadedFile::fake()->image('photo.jpg'),
         ])
         ->assertUnauthorized()
@@ -290,7 +290,7 @@ test('returns 403 when another user replaces the image', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image_path' => 'articles/kept.webp',
     ]);
 
@@ -301,7 +301,7 @@ test('returns 403 when another user replaces the image', function () {
     $client->post('/api/articles/'.$article->id, [
         '_method' => 'PUT',
         'title' => 'Stolen',
-        'body' => 'Not yours.',
+        'content' => 'Not yours.',
         'image' => UploadedFile::fake()->image('stolen.jpg'),
     ])->assertForbidden();
 
@@ -320,7 +320,7 @@ test('rejects an image that cannot be reencoded and stores nothing', function ()
 
     $client->post('/api/articles', [
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
         'image' => UploadedFile::fake()->createWithContent(
             'article.png',
             base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMAAQAABQABDQotsAAAAABJRU5ErkJggg=='),

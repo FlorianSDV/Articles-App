@@ -11,7 +11,7 @@ test('returns 401 when no session is present', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     startFrontendSession()
@@ -24,7 +24,7 @@ test('returns 401 when no session is present', function () {
     $article->refresh();
 
     expect($article->title)->toBe('On computation')
-        ->and($article->body)->toBe('The analytical engine weaves algebraic patterns.')
+        ->and($article->content)->toBe('The analytical engine weaves algebraic patterns.')
         ->and($article->user_id)->toBe($owner->id);
 });
 
@@ -35,7 +35,7 @@ test('deletes an article for its owner', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $login = startFrontendSession()->postJson('/api/login', [
@@ -61,7 +61,7 @@ test('returns 403 when another user deletes the article', function () {
 
     $article = Article::factory()->for($owner)->create([
         'title' => 'On computation',
-        'body' => 'The analytical engine weaves algebraic patterns.',
+        'content' => 'The analytical engine weaves algebraic patterns.',
     ]);
 
     $login = startFrontendSession()->postJson('/api/login', [
@@ -80,7 +80,7 @@ test('returns 403 when another user deletes the article', function () {
     $article->refresh();
 
     expect($article->title)->toBe('On computation')
-        ->and($article->body)->toBe('The analytical engine weaves algebraic patterns.')
+        ->and($article->content)->toBe('The analytical engine weaves algebraic patterns.')
         ->and($article->user_id)->toBe($owner->id);
 });
 

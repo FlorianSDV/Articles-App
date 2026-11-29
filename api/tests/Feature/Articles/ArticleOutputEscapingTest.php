@@ -24,21 +24,21 @@ test('returns and stores sanitized html from store and index', function () {
     carrySessionCookies($login)
         ->postJson('/api/articles', [
             'title' => 'On computation',
-            'body' => $body,
+            'content' => $body,
         ])
         ->assertCreated()
         ->assertJsonPath('title', 'On computation')
-        ->assertJsonPath('body', $safe);
+        ->assertJsonPath('content', $safe);
 
     $article = Article::query()->where('title', 'On computation')->first();
 
-    expect($article->body)->toBe($safe);
+    expect($article->content)->toBe($safe);
 
     frontend()
         ->getJson('/api/articles')
         ->assertOk()
         ->assertJsonPath('0.id', $article->id)
-        ->assertJsonPath('0.body', $safe);
+        ->assertJsonPath('0.content', $safe);
 
-    expect($article->fresh()->body)->toBe($safe);
+    expect($article->fresh()->content)->toBe($safe);
 });
