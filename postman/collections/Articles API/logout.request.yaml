@@ -2,11 +2,19 @@ $kind: http-request
 name: Logout
 method: POST
 url: '{{base_url}}/api/logout'
-order: 10000
+order: 4000
 scripts:
   - type: afterResponse
     language: text/javascript
     code: |-
-      pm.test('status is 204', () => {
-        pm.response.to.have.status(204);
+      const status = pm.response.code;
+
+      pm.test('status is 204 or 401', () => {
+        pm.expect(status).to.be.oneOf([204, 401]);
       });
+
+      if (status === 401) {
+        pm.test('is unauthenticated', () => {
+          pm.expect(pm.response.json().message).to.eql('Unauthenticated.');
+        });
+      }

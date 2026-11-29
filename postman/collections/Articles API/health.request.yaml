@@ -1,0 +1,26 @@
+$kind: http-request
+name: Health
+method: GET
+url: '{{base_url}}/api/health'
+order: 5000
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      const status = pm.response.code;
+
+      pm.test('status is 200 or 403', () => {
+        pm.expect(status).to.be.oneOf([200, 403]);
+      });
+
+      if (status === 200) {
+        pm.test('reports ok', () => {
+          pm.expect(pm.response.json()).to.eql({ status: 'ok' });
+        });
+      }
+
+      if (status === 403) {
+        pm.test('is already authenticated', () => {
+          pm.expect(pm.response.json().message).to.eql('Already authenticated.');
+        });
+      }
