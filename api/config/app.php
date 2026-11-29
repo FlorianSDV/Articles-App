@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\LocalPorts;
+
 return [
 
     /*
@@ -52,7 +54,7 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    'url' => LocalPorts::apiUrl((string) env('APP_URL', 'http://localhost'), env('API_PORT')),
 
     /*
     |--------------------------------------------------------------------------

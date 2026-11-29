@@ -36,7 +36,7 @@ cd Articles-App
 make
 ```
 
-`make` and `make dev` do the same thing. Setup runs first, then the command stays in the terminal. The UI is at http://localhost:5173. The API is at http://localhost:8000. The queue and the log tail (`pail`, when `pcntl` is loaded) run alongside the server.
+`make` and `make dev` do the same thing. Setup runs first, then the command stays in the terminal. The UI is at http://localhost:5173. The API is at http://localhost:8000. Set `API_PORT` and `WEB_PORT` in `api/.env` when a worktree should use other ports. The queue and the log tail (`pail`, when `pcntl` is loaded) run alongside the server.
 
 `make setup` prepares the app without starting it:
 
