@@ -7,6 +7,7 @@ use App\Models\Article;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 
 class ArticleController extends Controller
 {
@@ -44,5 +45,17 @@ class ArticleController extends Controller
         $article->update($request->safe()->only(['title', 'body']));
 
         return response()->json($article);
+    }
+
+    /**
+     * Delete an article owned by the authenticated user.
+     */
+    public function destroy(Article $article): Response
+    {
+        $this->authorize('delete', $article);
+
+        $article->delete();
+
+        return response()->noContent();
     }
 }
