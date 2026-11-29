@@ -36,7 +36,7 @@ cd Articles-App
 make
 ```
 
-`make` and `make dev` do the same thing. Setup runs first, then the command stays in the terminal. The UI is at http://localhost:5173. The API is at http://localhost:8000. Set `API_PORT` and `WEB_PORT` in `api/.env` when a worktree should use other ports. The queue and the log tail (`pail`, when `pcntl` is loaded) run alongside the server.
+`make` and `make dev` do the same thing. Setup runs first, then the command stays in the terminal. The UI is at http://localhost:5173. The API is at http://localhost:8000. The queue and the log tail (`pail`, when `pcntl` is loaded) run alongside the server.
 
 `make setup` prepares the app without starting it:
 
@@ -48,6 +48,25 @@ make
 - creates `api/database/database.sqlite` when it does not exist yet and runs the migrations
 
 A second run keeps the existing `.env` and `APP_KEY`.
+
+## Ports (Optional, useful if using multiple worktrees)
+
+The API uses port 8000 and the UI uses port 5173 by default. Set `API_PORT` and `WEB_PORT` in `api/.env` to change them. Uncomment the example in `api/.env.example`, or add:
+
+```
+API_PORT=8001
+WEB_PORT=5174
+```
+
+Run `make` again. The UI is then at http://localhost:5174 and the API at http://localhost:8001. The app rewrites the port in `APP_URL` and adds both ports to the Sanctum stateful domains, so those lines can stay as they are.
+
+Each checkout has its own `api/.env`. `make setup` copies it from the example once, and the file is not committed. Give every worktree a free pair and both can run at the same time. The dev server stays on the ports you set.
+
+A shell variable overrides `api/.env` for that run:
+
+```bash
+API_PORT=8001 WEB_PORT=5174 make
+```
 
 ## Other commands
 
