@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use App\Services\ArticleBodySanitizer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\File;
 
 class ArticleRequest extends FormRequest
 {
@@ -26,6 +28,14 @@ class ArticleRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'body' => ['required', 'string', 'max:65535'],
+            'image' => [
+                'nullable',
+                File::image()
+                    ->max(2 * 1024)
+                    ->dimensions(Rule::dimensions()->maxWidth(4096)->maxHeight(4096))
+                    ->rules('mimes:jpg,jpeg,png,gif,webp'),
+            ],
+            'remove_image' => ['sometimes', 'boolean'],
         ];
     }
 

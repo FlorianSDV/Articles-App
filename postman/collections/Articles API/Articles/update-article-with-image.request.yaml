@@ -1,0 +1,26 @@
+$kind: http-request
+name: Update article with image
+method: POST
+url: '{{base_url}}/api/articles/:article'
+order: 3500
+pathVariables:
+  - key: article
+    value: '{{article_id}}'
+body:
+  type: formdata
+  content:
+    - key: _method
+      type: text
+      value: PUT
+    - key: title
+      type: text
+      value: 'On computation, revised'
+    - key: body
+      type: text
+      value: The analytical engine weaves algebraic patterns.
+    - key: image
+      type: file
+      src: '../../../fixtures/article.png'
+    - key: remove_image
+      type: text
+      value: "0"

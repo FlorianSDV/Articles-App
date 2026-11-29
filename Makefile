@@ -21,6 +21,7 @@ key: env
 db: key
 	cd api && test -f database/database.sqlite || touch database/database.sqlite
 	cd api && php artisan migrate --force
+	cd api && php artisan storage:link
 
 frontend: check
 	cd web && npm install

@@ -3,18 +3,32 @@
 namespace App\Models;
 
 use App\Services\ArticleBodySanitizer;
+use App\Services\ArticleImage;
 use Database\Factories\ArticleFactory;
+use Illuminate\Database\Eloquent\Attributes\Appends;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['title', 'body'])]
+#[Hidden(['image_path'])]
+#[Appends(['image_url'])]
 class Article extends Model
 {
     /** @use HasFactory<ArticleFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Article $article): void {
+            app(ArticleImage::class)->delete($article->image_path);
+        });
+    }
 
     public function user(): BelongsTo
     {
@@ -31,6 +45,20 @@ class Article extends Model
         $values['body'] = app(ArticleBodySanitizer::class)->sanitize((string) $values['body']);
 
         return $values;
+    }
+
+    /**
+     * @return Attribute<string|null, never>
+     */
+    protected function imageUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            if (! is_string($this->image_path) || $this->image_path === '') {
+                return null;
+            }
+
+            return Storage::disk('public')->url($this->image_path);
+        });
     }
 
     /**

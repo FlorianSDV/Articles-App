@@ -1,0 +1,17 @@
+$kind: http-request
+name: Create article with image
+method: POST
+url: '{{base_url}}/api/articles'
+order: 2500
+body:
+  type: formdata
+  content:
+    - key: title
+      type: text
+      value: On computation
+    - key: body
+      type: text
+      value: The analytical engine weaves algebraic patterns.
+    - key: image
+      type: file
+      src: '../../../fixtures/article.png'

@@ -14,5 +14,6 @@ export type Article = {
   user_id: number
   title: string
   body: string
+  image_url: string | null
   user: Author
 }

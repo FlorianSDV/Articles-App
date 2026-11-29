@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { fieldErrors, formMessage, http, type FieldErrors } from './api.ts'
 import { ArticleBody } from './ArticleBody.tsx'
 import { ArticleEditor } from './ArticleEditor.tsx'
@@ -95,14 +95,14 @@ export function Articles() {
     setReloadKey((key) => key + 1)
   }
 
-  async function create(title: string, body: string): Promise<void> {
-    await http.post<Article>('/api/articles', { title, body })
+  async function create(draft: ArticleDraft): Promise<void> {
+    await http.post<Article>('/api/articles', articleFormData(draft))
     setActionError(null)
     reload()
   }
 
-  async function update(id: number, title: string, body: string): Promise<void> {
-    await http.put<Article>(`/api/articles/${id}`, { title, body })
+  async function update(id: number, draft: ArticleDraft): Promise<void> {
+    await http.post<Article>(`/api/articles/${id}`, articleFormData(draft, 'PUT'))
     setEditingId(null)
     setActionError(null)
     reload()
@@ -220,7 +220,8 @@ export function Articles() {
                 initialTitle={article.title}
                 initialBody={article.body}
                 submitLabel="Save"
-                onSubmit={(title, body) => update(article.id, title, body)}
+                initialImageUrl={article.image_url}
+                onSubmit={(draft) => update(article.id, draft)}
                 onCancel={() => setEditingId(null)}
               />
             </CardContent>
@@ -233,6 +234,13 @@ export function Articles() {
                 <CardDescription className="font-heading">{article.user.name}</CardDescription>
               </CardHeader>
               <CardContent>
+                {article.image_url ? (
+                  <img
+                    src={article.image_url}
+                    alt=""
+                    className="mb-4 max-h-80 w-full rounded-base border-2 border-border object-cover"
+                  />
+                ) : null}
                 <ArticleBody body={article.body} />
               </CardContent>
               {user?.id === article.user_id ? (
@@ -259,25 +267,59 @@ function isEmptyArticleBody(body: string): boolean {
   return text.trim() === ''
 }
 
+type ArticleDraft = {
+  title: string
+  body: string
+  image: File | null
+  removeImage: boolean
+}
+
+function articleFormData(draft: ArticleDraft, method?: 'PUT'): FormData {
+  const data = new FormData()
+
+  if (method) {
+    data.append('_method', method)
+  }
+
+  data.append('title', draft.title)
+  data.append('body', draft.body)
+
+  if (draft.image) {
+    data.append('image', draft.image)
+  }
+
+  if (draft.removeImage) {
+    data.append('remove_image', '1')
+  }
+
+  return data
+}
+
 type ArticleFormProps = {
   initialTitle?: string
   initialBody?: string
+  initialImageUrl?: string | null
   submitLabel: string
-  onSubmit: (title: string, body: string) => Promise<void>
+  onSubmit: (draft: ArticleDraft) => Promise<void>
   onCancel?: () => void
 }
 
 function ArticleForm({
   initialTitle = '',
   initialBody = '',
+  initialImageUrl = null,
   submitLabel,
   onSubmit,
   onCancel,
 }: ArticleFormProps) {
   const titleId = useId()
   const bodyId = useId()
+  const imageId = useId()
+  const fileRef = useRef<HTMLInputElement>(null)
   const [title, setTitle] = useState(initialTitle)
   const [body, setBody] = useState(initialBody)
+  const [image, setImage] = useState<File | null>(null)
+  const [removeImage, setRemoveImage] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [message, setMessage] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -295,11 +337,17 @@ function ArticleForm({
     setPending(true)
 
     try {
-      await onSubmit(title, body)
+      await onSubmit({ title, body, image, removeImage: removeImage && image === null })
 
       if (!onCancel) {
         setTitle('')
         setBody('')
+        setImage(null)
+        setRemoveImage(false)
+
+        if (fileRef.current) {
+          fileRef.current.value = ''
+        }
       }
     } catch (error) {
       setErrors(fieldErrors(error))
@@ -325,6 +373,43 @@ function ArticleForm({
         <Label htmlFor={bodyId}>Body</Label>
         <ArticleEditor id={bodyId} value={body} disabled={pending} onChange={setBody} />
         <FieldMessages errors={errors} name="body" />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor={imageId}>Image</Label>
+        {initialImageUrl && !image && !removeImage ? (
+          <img
+            src={initialImageUrl}
+            alt=""
+            className="max-h-48 w-full rounded-base border-2 border-border object-cover"
+          />
+        ) : null}
+        <Input
+          ref={fileRef}
+          id={imageId}
+          type="file"
+          accept="image/jpeg,image/png,image/gif,image/webp"
+          disabled={pending}
+          onChange={(event) => {
+            const file = event.target.files?.[0] ?? null
+            setImage(file)
+
+            if (file) {
+              setRemoveImage(false)
+            }
+          }}
+        />
+        <FieldMessages errors={errors} name="image" />
+        {initialImageUrl ? (
+          <label className="flex items-center gap-2 text-sm font-heading">
+            <input
+              type="checkbox"
+              checked={removeImage}
+              disabled={pending || image !== null}
+              onChange={(event) => setRemoveImage(event.target.checked)}
+            />
+            Remove image
+          </label>
+        ) : null}
       </div>
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={pending}>

@@ -37,4 +37,12 @@ Each endpoint is one request. The status depends on whether the cookie jar is lo
 
 The **Articles** folder is not part of a fixed run. It holds one request per article endpoint. You choose whether to log in or request a CSRF token before sending one.
 
-Set the folder variable `article_id` before **Update article** and **Delete article**. It defaults to `1`.
+Set the folder variable `article_id` before **Update article**, **Update article with image**, and **Delete article**. It defaults to `1`.
+
+**Create article** and **Update article** send JSON and leave the image unchanged. An article without an image returns `image_url: null`.
+
+**Create article with image** sends `title`, `body`, and `image` as multipart form data. The file is `postman/fixtures/article.png`. The response `image_url` points at the stored WebP.
+
+**Update article with image** is a `POST` to `/api/articles/:article` with `_method` set to `PUT`. PHP only fills uploaded files on `POST`, and Laravel treats that field as the real method. The form also sends `title`, `body`, `image`, and `remove_image`. Leave `remove_image` at `0` to keep or replace the image. Set it to `1` and clear the file to remove the image. A new file wins when both are sent.
+
+The collection script sets `Content-Type: application/json` on requests that are not form data. Form-data requests keep the multipart boundary and still send `X-XSRF-TOKEN`.
