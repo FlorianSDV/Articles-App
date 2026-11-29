@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\Auth\RegisterController;
@@ -18,12 +19,17 @@ Route::middleware(EnsureGuest::class)->group(function () {
     });
 });
 
+Route::get('/articles', [ArticleController::class, 'index']);
+
 Route::middleware('auth')->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
 
     Route::post('/logout', LogoutController::class);
+    Route::post('/articles', [ArticleController::class, 'store']);
+    Route::put('/articles/{article}', [ArticleController::class, 'update']);
+    Route::delete('/articles/{article}', [ArticleController::class, 'destroy']);
     Route::get('/health/authenticated', function () {
         return ['status' => 'ok'];
     });

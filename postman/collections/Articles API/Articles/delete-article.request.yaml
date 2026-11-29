@@ -1,0 +1,8 @@
+$kind: http-request
+name: Delete article
+method: DELETE
+url: '{{base_url}}/api/articles/:article'
+order: 4000
+pathVariables:
+  - key: article
+    value: '{{article_id}}'

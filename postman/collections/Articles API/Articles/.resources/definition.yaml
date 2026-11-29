@@ -1,0 +1,6 @@
+$kind: collection
+name: Articles
+description: One request per article endpoint. Session and CSRF are left to whoever runs the request.
+order: 14000
+variables:
+  article_id: "1"

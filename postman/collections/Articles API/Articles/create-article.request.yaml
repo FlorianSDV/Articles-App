@@ -1,0 +1,12 @@
+$kind: http-request
+name: Create article
+method: POST
+url: '{{base_url}}/api/articles'
+order: 2000
+body:
+  type: json
+  content: |-
+    {
+      "title": "On computation",
+      "body": "The analytical engine weaves algebraic patterns."
+    }
